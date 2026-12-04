@@ -36,5 +36,8 @@ deploy/ansible/.ansible/
 .vscode/
 *.swp
 
+# Локальная конфигурация агентов/инструментов
+opencode.json
+
 # Локальные данные Docker-томов (если используются bind-mount)
 /data/
