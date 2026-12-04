@@ -1,0 +1,8 @@
+---
+# Каталог с исходниками на машине, где запускается Ansible. По умолчанию —
+# корень репозитория относительно плейбука (deploy/ansible -> ../..).
+app_project_dir: "{{ playbook_dir }}/../.."
+
+# Способ доставки кода: git (repo_url) или rsync (app_project_dir).
+# repo_url: https://github.com/USER/s7-go-course-final.git
+# repo_version: main

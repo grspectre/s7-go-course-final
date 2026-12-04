@@ -1,0 +1,161 @@
+syntax = "proto3";
+
+// Контракт gRPC между Gateway и Ledger.
+//
+// Gateway не имеет доступа к базе данных и бизнес-логике: все операции
+// выполняются сервисом Ledger, а Gateway лишь транслирует HTTP-запросы.
+package ledger.v1;
+
+option go_package = "s7-go-course-final/gen/ledger/v1;ledgerv1";
+
+// Ledger — сервис учёта личных финансов.
+service Ledger {
+  // SetBudget создаёт или обновляет лимит расходов по категории.
+  rpc SetBudget(SetBudgetRequest) returns (SetBudgetResponse);
+
+  // ListBudgets возвращает все установленные бюджеты.
+  rpc ListBudgets(ListBudgetsRequest) returns (ListBudgetsResponse);
+
+  // AddTransaction добавляет одну транзакцию с проверкой лимита бюджета.
+  rpc AddTransaction(AddTransactionRequest) returns (AddTransactionResponse);
+
+  // ListTransactions возвращает все транзакции.
+  rpc ListTransactions(ListTransactionsRequest) returns (ListTransactionsResponse);
+
+  // GetReportSummary строит сводный отчёт по категориям за интервал дат.
+  rpc GetReportSummary(GetReportSummaryRequest) returns (GetReportSummaryResponse);
+
+  // ImportTransactions добавляет несколько транзакций за один вызов.
+  rpc ImportTransactions(ImportTransactionsRequest) returns (ImportTransactionsResponse);
+
+  // BulkAddTransactions добавляет пачку транзакций конкурентно: пул воркеров
+  // ограничивает число одновременных операций, а отмена контекста прерывает
+  // обработку. Ответ сохраняет порядок входных элементов.
+  rpc BulkAddTransactions(BulkAddTransactionsRequest) returns (ImportTransactionsResponse);
+
+  // ImportTransactionsCSV импортирует транзакции из CSV-потока.
+  rpc ImportTransactionsCSV(ImportTransactionsCSVRequest) returns (ImportTransactionsResponse);
+
+  // ExportTransactionsCSV выгружает все транзакции в CSV.
+  rpc ExportTransactionsCSV(ExportTransactionsCSVRequest) returns (ExportTransactionsCSVResponse);
+}
+
+// Budget — лимит расходов по категории.
+message Budget {
+  string category = 1;
+  double limit = 2;
+  string period = 3;
+}
+
+// Transaction — сохранённая транзакция.
+message Transaction {
+  int64 id = 1;
+  double amount = 2;
+  string category = 3;
+  string description = 4;
+  // Дата в формате YYYY-MM-DD.
+  string date = 5;
+}
+
+// TransactionInput — транзакция из входящего запроса.
+message TransactionInput {
+  double amount = 1;
+  string category = 2;
+  string description = 3;
+  // Дата в формате YYYY-MM-DD или RFC3339; пустое значение — текущая дата.
+  string date = 4;
+}
+
+// CategoryTotal — суммарные расходы по одной категории и выполнение бюджета.
+message CategoryTotal {
+  string category = 1;
+  double total = 2;
+  // Лимит бюджета по категории; 0 — бюджет не задан.
+  double limit = 3;
+  // Процент использования бюджета: total / limit * 100. 0, если лимит не задан.
+  double budget_usage_percent = 4;
+  // true, если расходы превысили лимит (или равны ему).
+  bool over_budget = 5;
+}
+
+// ImportError — ошибка обработки одной строки/элемента импорта.
+message ImportError {
+  // Индекс элемента (для CSV — номер строки данных, начиная с 1).
+  int32 index = 1;
+  string message = 2;
+}
+
+message SetBudgetRequest {
+  Budget budget = 1;
+}
+
+message SetBudgetResponse {
+  Budget budget = 1;
+}
+
+message ListBudgetsRequest {}
+
+message ListBudgetsResponse {
+  repeated Budget budgets = 1;
+}
+
+message AddTransactionRequest {
+  TransactionInput transaction = 1;
+}
+
+message AddTransactionResponse {
+  Transaction transaction = 1;
+}
+
+message ListTransactionsRequest {}
+
+message ListTransactionsResponse {
+  repeated Transaction transactions = 1;
+}
+
+message GetReportSummaryRequest {
+  // Начало интервала в формате YYYY-MM-DD.
+  string from = 1;
+  // Конец интервала в формате YYYY-MM-DD.
+  string to = 2;
+}
+
+message GetReportSummaryResponse {
+  string from = 1;
+  string to = 2;
+  double total = 3;
+  repeated CategoryTotal by_category = 4;
+  // Общий лимит бюджетов за период; 0 — бюджеты не заданы.
+  double total_limit = 5;
+  // Процент использования общего лимита: total / total_limit * 100.
+  double budget_usage_percent = 6;
+}
+
+message ImportTransactionsRequest {
+  repeated TransactionInput transactions = 1;
+}
+
+// BulkAddTransactionsRequest — пачка транзакций для конкурентной записи.
+message BulkAddTransactionsRequest {
+  repeated TransactionInput transactions = 1;
+  // Максимальное число одновременно обрабатываемых транзакций (0 — по умолчанию).
+  int32 workers = 2;
+}
+
+message ImportTransactionsCSVRequest {
+  // Содержимое CSV-файла целиком.
+  bytes data = 1;
+}
+
+message ImportTransactionsResponse {
+  repeated Transaction imported = 1;
+  repeated ImportError errors = 2;
+  int32 imported_count = 3;
+  int32 failed_count = 4;
+}
+
+message ExportTransactionsCSVRequest {}
+
+message ExportTransactionsCSVResponse {
+  bytes data = 1;
+}

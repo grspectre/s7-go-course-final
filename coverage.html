@@ -1,0 +1,2911 @@
+
+<!DOCTYPE html>
+<html>
+	<head>
+		<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+		<title>auth: Go Coverage Report</title>
+		<style>
+			body {
+				background: black;
+				color: rgb(80, 80, 80);
+			}
+			body, pre, #legend span {
+				font-family: Menlo, monospace;
+				font-weight: bold;
+			}
+			#topbar {
+				background: black;
+				position: fixed;
+				top: 0; left: 0; right: 0;
+				height: 42px;
+				border-bottom: 1px solid rgb(80, 80, 80);
+			}
+			#content {
+				margin-top: 50px;
+			}
+			#nav, #legend {
+				float: left;
+				margin-left: 10px;
+			}
+			#legend {
+				margin-top: 12px;
+			}
+			#nav {
+				margin-top: 10px;
+			}
+			#legend span {
+				margin: 0 5px;
+			}
+			.cov0 { color: rgb(192, 0, 0) }
+.cov1 { color: rgb(128, 128, 128) }
+.cov2 { color: rgb(116, 140, 131) }
+.cov3 { color: rgb(104, 152, 134) }
+.cov4 { color: rgb(92, 164, 137) }
+.cov5 { color: rgb(80, 176, 140) }
+.cov6 { color: rgb(68, 188, 143) }
+.cov7 { color: rgb(56, 200, 146) }
+.cov8 { color: rgb(44, 212, 149) }
+.cov9 { color: rgb(32, 224, 152) }
+.cov10 { color: rgb(20, 236, 155) }
+
+		</style>
+	</head>
+	<body>
+		<div id="topbar">
+			<div id="nav">
+				<select id="files">
+				
+				<option value="file0">s7-go-course-final/services/gateway/internal/auth/jwt.go (63.6%)</option>
+				
+				<option value="file1">s7-go-course-final/services/gateway/internal/client/grpc/client.go (56.8%)</option>
+				
+				<option value="file2">s7-go-course-final/services/gateway/internal/transport/http/dto.go (85.7%)</option>
+				
+				<option value="file3">s7-go-course-final/services/gateway/internal/transport/http/errors.go (46.7%)</option>
+				
+				<option value="file4">s7-go-course-final/services/gateway/internal/transport/http/handlers.go (80.9%)</option>
+				
+				<option value="file5">s7-go-course-final/services/gateway/internal/transport/http/middleware.go (92.6%)</option>
+				
+				<option value="file6">s7-go-course-final/services/gateway/internal/transport/http/response.go (83.3%)</option>
+				
+				<option value="file7">s7-go-course-final/services/ledger/internal/cache/cache.go (100.0%)</option>
+				
+				<option value="file8">s7-go-course-final/services/ledger/internal/cache/redis/cache.go (0.0%)</option>
+				
+				<option value="file9">s7-go-course-final/services/ledger/internal/domain/budget.go (100.0%)</option>
+				
+				<option value="file10">s7-go-course-final/services/ledger/internal/domain/date.go (100.0%)</option>
+				
+				<option value="file11">s7-go-course-final/services/ledger/internal/domain/errors.go (66.7%)</option>
+				
+				<option value="file12">s7-go-course-final/services/ledger/internal/domain/report.go (100.0%)</option>
+				
+				<option value="file13">s7-go-course-final/services/ledger/internal/domain/transaction.go (100.0%)</option>
+				
+				<option value="file14">s7-go-course-final/services/ledger/internal/repository/memory/repository.go (100.0%)</option>
+				
+				<option value="file15">s7-go-course-final/services/ledger/internal/repository/postgres/repository.go (0.0%)</option>
+				
+				<option value="file16">s7-go-course-final/services/ledger/internal/transport/grpc/mapper.go (100.0%)</option>
+				
+				<option value="file17">s7-go-course-final/services/ledger/internal/transport/grpc/server.go (79.2%)</option>
+				
+				<option value="file18">s7-go-course-final/services/ledger/internal/usecase/bulk.go (97.3%)</option>
+				
+				<option value="file19">s7-go-course-final/services/ledger/internal/usecase/csv.go (79.2%)</option>
+				
+				<option value="file20">s7-go-course-final/services/ledger/internal/usecase/service.go (82.3%)</option>
+				
+				</select>
+			</div>
+			<div id="legend">
+				<span>not tracked</span>
+			
+				<span class="cov0">no coverage</span>
+				<span class="cov1">low coverage</span>
+				<span class="cov2">*</span>
+				<span class="cov3">*</span>
+				<span class="cov4">*</span>
+				<span class="cov5">*</span>
+				<span class="cov6">*</span>
+				<span class="cov7">*</span>
+				<span class="cov8">*</span>
+				<span class="cov9">*</span>
+				<span class="cov10">high coverage</span>
+			
+			</div>
+		</div>
+		<div id="content">
+		
+		<pre class="file" id="file0" style="display: none">// Package auth отвечает за выдачу и валидацию JWT (HS256) для HTTP API Gateway.
+//
+// Секрет подписи и учётные данные читаются из переменных окружения
+// JWT_SECRET, AUTH_USER и AUTH_PASSWORD. Gateway также умеет самостоятельно
+// выдавать токены по эндпоинту POST /api/auth/login, поэтому отдельный
+// сервис Auth не требуется (минимум дублирования и лишних сетевых вызовов).
+package auth
+
+import (
+        "errors"
+        "fmt"
+        "os"
+        "time"
+
+        "github.com/golang-jwt/jwt/v5"
+)
+
+// Ошибки авторизации.
+var (
+        ErrInvalidCredentials = errors.New("invalid credentials")
+        ErrInvalidToken       = errors.New("invalid token")
+)
+
+// Claims — полезная нагрузка JWT.
+type Claims struct {
+        Username string `json:"username"`
+        jwt.RegisteredClaims
+}
+
+// Manager выдаёт и проверяет JWT, а также сверяет учётные данные.
+type Manager struct {
+        secret   []byte
+        user     string
+        password string
+        ttl      time.Duration
+}
+
+// Config — конфигурация авторизации.
+type Config struct {
+        Secret   string
+        User     string
+        Password string
+        TTL      time.Duration
+}
+
+// ConfigFromEnv читает конфигурацию из переменных окружения.
+func ConfigFromEnv() Config {
+        <span class="cov0" title="0">ttl := 24 * time.Hour
+        if raw := os.Getenv("JWT_TTL"); raw != "" </span>{
+                <span class="cov0" title="0">if parsed, err := time.ParseDuration(raw); err == nil </span>{
+                        <span class="cov0" title="0">ttl = parsed
+</span>                }
+        }
+        <span class="cov0" title="0">return Config{
+                Secret:   getenv("JWT_SECRET", "change-me-in-production"),
+                User:     getenv("AUTH_USER", "admin"),
+                Password: getenv("AUTH_PASSWORD", "admin"),
+                TTL:      ttl,
+</span>        }
+}
+
+// NewManager создаёт менеджер авторизации.
+func NewManager(cfg Config) *Manager {
+        <span class="cov7" title="16">if cfg.TTL &lt;= 0 </span>{
+                <span class="cov0" title="0">cfg.TTL = 24 * time.Hour
+</span>        }
+        <span class="cov7" title="16">return &amp;Manager{
+                secret:   []byte(cfg.Secret),
+                user:     cfg.User,
+                password: cfg.Password,
+                ttl:      cfg.TTL,
+</span>        }
+}
+
+// NewManagerFromEnv создаёт менеджер из переменных окружения.
+func NewManagerFromEnv() *Manager {
+        <span class="cov0" title="0">return NewManager(ConfigFromEnv())
+</span>}
+
+// Authenticate проверяет пару логин/пароль.
+func (m *Manager) Authenticate(username, password string) bool {
+        <span class="cov4" title="5">return username == m.user &amp;&amp; password == m.password
+</span>}
+
+// IssueToken выпускает подписанный HS256 токен для пользователя.
+func (m *Manager) IssueToken(username string) (string, error) {
+        <span class="cov7" title="16">now := time.Now()
+        claims := Claims{
+                Username: username,
+                RegisteredClaims: jwt.RegisteredClaims{
+                        Subject:   username,
+                        IssuedAt:  jwt.NewNumericDate(now),
+                        ExpiresAt: jwt.NewNumericDate(now.Add(m.ttl)),
+                },
+</span>        }
+
+        <span class="cov7" title="16">token := jwt.NewWithClaims(jwt.SigningMethodHS256, claims)
+        signed, err := token.SignedString(m.secret)
+        if err != nil </span>{
+                <span class="cov0" title="0">return "", fmt.Errorf("failed to sign token: %w", err)
+</span>        }
+        <span class="cov7" title="16">return signed, nil</span>
+}
+
+// ParseToken проверяет подпись и срок действия токена.
+func (m *Manager) ParseToken(raw string) (*Claims, error) {
+        <span class="cov10" title="40">claims := &amp;Claims{}
+        token, err := jwt.ParseWithClaims(raw, claims, func(t *jwt.Token) (any, error) </span>{
+                <span class="cov9" title="38">if _, ok := t.Method.(*jwt.SigningMethodHMAC); !ok </span>{
+                        <span class="cov0" title="0">return nil, ErrInvalidToken
+</span>                }
+                <span class="cov9" title="38">return m.secret, nil</span>
+        })
+        <span class="cov10" title="40">if err != nil || !token.Valid </span>{
+                <span class="cov4" title="4">return nil, ErrInvalidToken
+</span>        }
+        <span class="cov9" title="36">return claims, nil</span>
+}
+
+// getenv возвращает значение переменной окружения или значение по умолчанию.
+func getenv(key, fallback string) string {
+        <span class="cov0" title="0">if v := os.Getenv(key); v != "" </span>{
+                <span class="cov0" title="0">return v
+</span>        }
+        <span class="cov0" title="0">return fallback</span>
+}
+</pre>
+		
+		<pre class="file" id="file1" style="display: none">// Package grpc реализует gRPC-клиент Gateway к сервису Ledger.
+//
+// Gateway не имеет доступа к базе данных: все операции выполняются в Ledger,
+// а клиент лишь транслирует вызовы и возвращает protobuf-сообщения.
+package grpc
+
+import (
+        "context"
+        "fmt"
+        "time"
+
+        "google.golang.org/grpc"
+        "google.golang.org/grpc/credentials/insecure"
+
+        ledgerv1 "s7-go-course-final/gen/ledger/v1"
+)
+
+// Client — обёртка над сгенерированным gRPC-клиентом Ledger.
+type Client struct {
+        conn   *grpc.ClientConn
+        client ledgerv1.LedgerClient
+}
+
+// Dial подключается к Ledger по адресу (например, "ledger:50051").
+func Dial(ctx context.Context, addr string) (*Client, error) {
+        <span class="cov0" title="0">conn, err := grpc.NewClient(addr, grpc.WithTransportCredentials(insecure.NewCredentials()))
+        if err != nil </span>{
+                <span class="cov0" title="0">return nil, fmt.Errorf("failed to create Ledger gRPC client: %w", err)
+</span>        }
+
+        // Проверяем доступность сервиса до начала обслуживания HTTP-трафика.
+        <span class="cov0" title="0">pingCtx, cancel := context.WithTimeout(ctx, 5*time.Second)
+        defer cancel()
+        if _, err := ledgerv1.NewLedgerClient(conn).ListBudgets(pingCtx, &amp;ledgerv1.ListBudgetsRequest{}); err != nil </span>{
+                <span class="cov0" title="0">_ = conn.Close()
+                return nil, fmt.Errorf("Ledger is unavailable at %s: %w", addr, err)
+</span>        }
+
+        <span class="cov0" title="0">return NewFromConn(conn), nil</span>
+}
+
+// NewFromConn создаёт клиент поверх готового соединения (используется в тестах).
+func NewFromConn(conn *grpc.ClientConn) *Client {
+        <span class="cov10" title="12">return &amp;Client{conn: conn, client: ledgerv1.NewLedgerClient(conn)}
+</span>}
+
+// Close закрывает соединение с Ledger.
+func (c *Client) Close() error {
+        <span class="cov0" title="0">if c.conn == nil </span>{
+                <span class="cov0" title="0">return nil
+</span>        }
+        <span class="cov0" title="0">return c.conn.Close()</span>
+}
+
+// SetBudget создаёт или обновляет бюджет.
+func (c *Client) SetBudget(ctx context.Context, budget *ledgerv1.Budget) (*ledgerv1.Budget, error) {
+        <span class="cov7" title="6">resp, err := c.client.SetBudget(ctx, &amp;ledgerv1.SetBudgetRequest{Budget: budget})
+        if err != nil </span>{
+                <span class="cov3" title="2">return nil, err
+</span>        }
+        <span class="cov6" title="4">return resp.GetBudget(), nil</span>
+}
+
+// ListBudgets возвращает все бюджеты.
+func (c *Client) ListBudgets(ctx context.Context) ([]*ledgerv1.Budget, error) {
+        <span class="cov4" title="3">resp, err := c.client.ListBudgets(ctx, &amp;ledgerv1.ListBudgetsRequest{})
+        if err != nil </span>{
+                <span class="cov0" title="0">return nil, err
+</span>        }
+        <span class="cov4" title="3">return resp.GetBudgets(), nil</span>
+}
+
+// AddTransaction добавляет транзакцию.
+func (c *Client) AddTransaction(ctx context.Context, tx *ledgerv1.TransactionInput) (*ledgerv1.Transaction, error) {
+        <span class="cov10" title="12">resp, err := c.client.AddTransaction(ctx, &amp;ledgerv1.AddTransactionRequest{Transaction: tx})
+        if err != nil </span>{
+                <span class="cov6" title="5">return nil, err
+</span>        }
+        <span class="cov8" title="7">return resp.GetTransaction(), nil</span>
+}
+
+// ListTransactions возвращает все транзакции.
+func (c *Client) ListTransactions(ctx context.Context) ([]*ledgerv1.Transaction, error) {
+        <span class="cov1" title="1">resp, err := c.client.ListTransactions(ctx, &amp;ledgerv1.ListTransactionsRequest{})
+        if err != nil </span>{
+                <span class="cov0" title="0">return nil, err
+</span>        }
+        <span class="cov1" title="1">return resp.GetTransactions(), nil</span>
+}
+
+// GetReportSummary строит сводный отчёт за интервал.
+func (c *Client) GetReportSummary(ctx context.Context, from, to string) (*ledgerv1.GetReportSummaryResponse, error) {
+        <span class="cov4" title="3">return c.client.GetReportSummary(ctx, &amp;ledgerv1.GetReportSummaryRequest{From: from, To: to})
+</span>}
+
+// ImportTransactions добавляет несколько транзакций.
+func (c *Client) ImportTransactions(ctx context.Context, txs []*ledgerv1.TransactionInput) (*ledgerv1.ImportTransactionsResponse, error) {
+        <span class="cov0" title="0">return c.client.ImportTransactions(ctx, &amp;ledgerv1.ImportTransactionsRequest{Transactions: txs})
+</span>}
+
+// BulkAddTransactions добавляет пачку транзакций конкурентно (worker pool в Ledger).
+func (c *Client) BulkAddTransactions(ctx context.Context, txs []*ledgerv1.TransactionInput, workers int) (*ledgerv1.ImportTransactionsResponse, error) {
+        <span class="cov1" title="1">return c.client.BulkAddTransactions(ctx, &amp;ledgerv1.BulkAddTransactionsRequest{
+                Transactions: txs,
+                Workers:      int32(workers),
+        })
+</span>}
+
+// ImportTransactionsCSV импортирует транзакции из CSV.
+func (c *Client) ImportTransactionsCSV(ctx context.Context, data []byte) (*ledgerv1.ImportTransactionsResponse, error) {
+        <span class="cov1" title="1">return c.client.ImportTransactionsCSV(ctx, &amp;ledgerv1.ImportTransactionsCSVRequest{Data: data})
+</span>}
+
+// ExportTransactionsCSV выгружает транзакции в CSV.
+func (c *Client) ExportTransactionsCSV(ctx context.Context) ([]byte, error) {
+        <span class="cov3" title="2">resp, err := c.client.ExportTransactionsCSV(ctx, &amp;ledgerv1.ExportTransactionsCSVRequest{})
+        if err != nil </span>{
+                <span class="cov0" title="0">return nil, err
+</span>        }
+        <span class="cov3" title="2">return resp.GetData(), nil</span>
+}
+</pre>
+		
+		<pre class="file" id="file2" style="display: none">// Package http реализует HTTP-слой Gateway: DTO запросов и ответов,
+// middleware (JWT, логирование, Content-Type), обработчики и маппинг
+// gRPC status codes в HTTP-коды.
+package http
+
+import (
+        "fmt"
+        "strings"
+        "time"
+
+        ledgerv1 "s7-go-course-final/gen/ledger/v1"
+)
+
+// TransactionDate — дата транзакции во входящем запросе.
+//
+// Принимает как полный RFC3339 ("2026-10-09T12:30:00Z"), так и дату без
+// времени ("2026-05-01"). Пустое значение оставляет дату нулевой — тогда
+// бизнес-логика подставляет текущую дату.
+type TransactionDate struct {
+        time.Time
+}
+
+// UnmarshalJSON реализует гибкий разбор даты из JSON-строки.
+func (d *TransactionDate) UnmarshalJSON(data []byte) error {
+        <span class="cov7" title="10">raw := strings.TrimSpace(string(data))
+        if raw == "" || raw == "null" </span>{
+                <span class="cov0" title="0">d.Time = time.Time{}
+                return nil
+</span>        }
+
+        <span class="cov7" title="10">value := strings.Trim(raw, `"`)
+        for _, layout := range []string{time.RFC3339, time.DateOnly} </span>{
+                <span class="cov10" title="20">if parsed, err := time.Parse(layout, value); err == nil </span>{
+                        <span class="cov7" title="10">d.Time = parsed
+                        return nil
+</span>                }
+        }
+        <span class="cov0" title="0">return fmt.Errorf("некорректная дата транзакции: %q", value)</span>
+}
+
+// CreateTransactionRequest — DTO создания транзакции.
+type CreateTransactionRequest struct {
+        Amount      float64         `json:"amount"`
+        Category    string          `json:"category"`
+        Description string          `json:"description"`
+        Date        TransactionDate `json:"date"`
+}
+
+// TransactionResponse — DTO транзакции, отдаваемой наружу.
+type TransactionResponse struct {
+        ID          int64     `json:"id"`
+        Amount      float64   `json:"amount"`
+        Category    string    `json:"category"`
+        Description string    `json:"description"`
+        Date        time.Time `json:"date"`
+}
+
+// CreateBudgetRequest — DTO создания (обновления) бюджета.
+type CreateBudgetRequest struct {
+        Category string  `json:"category"`
+        Limit    float64 `json:"limit"`
+        Period   string  `json:"period,omitempty"`
+}
+
+// BudgetResponse — DTO бюджета, отдаваемого наружу.
+type BudgetResponse struct {
+        Category string  `json:"category"`
+        Limit    float64 `json:"limit"`
+        Period   string  `json:"period,omitempty"`
+}
+
+// ReportCategoryResponse — суммарные расходы по категории и выполнение бюджета.
+type ReportCategoryResponse struct {
+        Category string  `json:"category"`
+        Total    float64 `json:"total"`
+        // Limit — лимит бюджета по категории (0 — бюджет не задан).
+        Limit float64 `json:"limit"`
+        // BudgetUsagePercent — процент выполнения бюджета (total / limit * 100).
+        BudgetUsagePercent float64 `json:"budget_usage_percent"`
+        // OverBudget — true, если расходы превысили лимит.
+        OverBudget bool `json:"over_budget"`
+}
+
+// ReportSummaryResponse — DTO сводного отчёта за интервал.
+type ReportSummaryResponse struct {
+        From       string  `json:"from"`
+        To         string  `json:"to"`
+        Total      float64 `json:"total"`
+        TotalLimit float64 `json:"total_limit"`
+        // BudgetUsagePercent — процент выполнения общего лимита бюджета.
+        BudgetUsagePercent float64                  `json:"budget_usage_percent"`
+        ByCategory         []ReportCategoryResponse `json:"by_category"`
+}
+
+// LoginRequest — DTO входа в систему.
+type LoginRequest struct {
+        Username string `json:"username"`
+        Password string `json:"password"`
+}
+
+// LoginResponse — DTO успешного входа с JWT.
+type LoginResponse struct {
+        Token string `json:"token"`
+}
+
+// ImportErrorResponse — ошибка обработки одной строки импорта.
+type ImportErrorResponse struct {
+        Index   int    `json:"index"`
+        Message string `json:"message"`
+}
+
+// ImportResponse — результат массового импорта транзакций.
+type ImportResponse struct {
+        Imported      []TransactionResponse `json:"imported"`
+        Errors        []ImportErrorResponse `json:"errors"`
+        ImportedCount int                   `json:"imported_count"`
+        FailedCount   int                   `json:"failed_count"`
+}
+
+// ImportCSVRequest — DTO импорта CSV: содержимое файла.
+type ImportCSVRequest struct {
+        CSV string `json:"csv"`
+}
+
+// BulkTransactionsRequest — DTO конкурентного массового добавления транзакций.
+//
+// Workers ограничивает число одновременных операций (по умолчанию 4, максимум 16).
+type BulkTransactionsRequest struct {
+        Transactions []CreateTransactionRequest `json:"transactions"`
+        Workers      int                        `json:"workers,omitempty"`
+}
+
+// errorResponse — единый формат ошибки: {"error": "текст"}.
+type errorResponse struct {
+        Error string `json:"error"`
+}
+
+// PingResponse — ответ проверки доступности.
+type PingResponse struct {
+        Status string `json:"status"`
+}
+
+// ToProto конвертирует DTO запроса в protobuf TransactionInput.
+func (r CreateTransactionRequest) ToProto() *ledgerv1.TransactionInput {
+        <span class="cov9" title="15">date := ""
+        if !r.Date.Time.IsZero() </span>{
+                <span class="cov7" title="10">date = r.Date.Time.Format(time.DateOnly)
+</span>        }
+        <span class="cov9" title="15">return &amp;ledgerv1.TransactionInput{
+                Amount:      r.Amount,
+                Category:    r.Category,
+                Description: r.Description,
+                Date:        date,
+</span>        }
+}
+
+// ToProto конвертирует DTO запроса в protobuf Budget.
+func (r CreateBudgetRequest) ToProto() *ledgerv1.Budget {
+        <span class="cov6" title="6">return &amp;ledgerv1.Budget{Category: r.Category, Limit: r.Limit, Period: r.Period}
+</span>}
+
+// newTransactionResponse конвертирует protobuf-транзакцию в DTO ответа.
+func newTransactionResponse(tx *ledgerv1.Transaction) TransactionResponse {
+        <span class="cov7" title="10">date, err := time.Parse(time.DateOnly, tx.GetDate())
+        if err != nil </span>{
+                <span class="cov0" title="0">date = time.Time{}
+</span>        }
+        <span class="cov7" title="10">return TransactionResponse{
+                ID:          tx.GetId(),
+                Amount:      tx.GetAmount(),
+                Category:    tx.GetCategory(),
+                Description: tx.GetDescription(),
+                Date:        date,
+</span>        }
+}
+
+// newTransactionResponses конвертирует список транзакций, всегда возвращая
+// не-nil срез (пустой список сериализуется как []).
+func newTransactionResponses(txs []*ledgerv1.Transaction) []TransactionResponse {
+        <span class="cov4" title="3">result := make([]TransactionResponse, 0, len(txs))
+        for _, tx := range txs </span>{
+                <span class="cov4" title="3">result = append(result, newTransactionResponse(tx))
+</span>        }
+        <span class="cov4" title="3">return result</span>
+}
+
+// newBudgetResponse конвертирует protobuf-бюджет в DTO ответа.
+func newBudgetResponse(b *ledgerv1.Budget) BudgetResponse {
+        <span class="cov5" title="5">return BudgetResponse{Category: b.GetCategory(), Limit: b.GetLimit(), Period: b.GetPeriod()}
+</span>}
+
+// newBudgetResponses конвертирует список бюджетов (пустой список — []).
+func newBudgetResponses(budgets []*ledgerv1.Budget) []BudgetResponse {
+        <span class="cov4" title="3">result := make([]BudgetResponse, 0, len(budgets))
+        for _, b := range budgets </span>{
+                <span class="cov1" title="1">result = append(result, newBudgetResponse(b))
+</span>        }
+        <span class="cov4" title="3">return result</span>
+}
+</pre>
+		
+		<pre class="file" id="file3" style="display: none">package http
+
+import (
+        "log"
+        "net/http"
+
+        "google.golang.org/grpc/codes"
+        "google.golang.org/grpc/status"
+)
+
+// Тексты ошибок единого формата ответа.
+const (
+        errBudgetExceeded   = "budget exceeded"
+        errInternal         = "internal server error"
+        errNotFound         = "not found"
+        errMethodNotAllowed = "method not allowed"
+        errUnauthorized     = "unauthorized"
+)
+
+// mapGRPCError преобразует ошибку gRPC в HTTP-статус и текст ответа:
+//   - InvalidArgument -&gt; 400;
+//   - Unauthenticated -&gt; 401;
+//   - FailedPrecondition -&gt; 409 (budget exceeded);
+//   - NotFound -&gt; 404;
+//   - прочие -&gt; 500.
+func mapGRPCError(err error) (int, string) {
+        <span class="cov10" title="7">st, ok := status.FromError(err)
+        if !ok </span>{
+                <span class="cov0" title="0">log.Printf("gateway internal error: %v", err)
+                return http.StatusInternalServerError, errInternal
+</span>        }
+
+        <span class="cov10" title="7">switch st.Code() </span>{
+        case codes.InvalidArgument:
+                <span class="cov8" title="5">return http.StatusBadRequest, st.Message()</span>
+        case codes.Unauthenticated:
+                <span class="cov0" title="0">return http.StatusUnauthorized, errUnauthorized</span>
+        case codes.FailedPrecondition:
+                <span class="cov4" title="2">return http.StatusConflict, errBudgetExceeded</span>
+        case codes.NotFound:
+                <span class="cov0" title="0">return http.StatusNotFound, errNotFound</span>
+        case codes.Canceled, codes.DeadlineExceeded:
+                <span class="cov0" title="0">log.Printf("ledger request failed: %v", err)
+                return http.StatusGatewayTimeout, errInternal</span>
+        default:
+                <span class="cov0" title="0">log.Printf("ledger request failed: %v", err)
+                return http.StatusInternalServerError, errInternal</span>
+        }
+}
+
+// writeGRPCError отправляет ошибку, полученную от Ledger.
+func writeGRPCError(w http.ResponseWriter, err error) {
+        <span class="cov10" title="7">code, message := mapGRPCError(err)
+        writeError(w, code, message)
+</span>}
+</pre>
+		
+		<pre class="file" id="file4" style="display: none">package http
+
+import (
+        "encoding/json"
+        "fmt"
+        "log"
+        "net/http"
+        "strings"
+        "time"
+
+        ledgerv1 "s7-go-course-final/gen/ledger/v1"
+        "s7-go-course-final/services/gateway/internal/auth"
+        grpcclient "s7-go-course-final/services/gateway/internal/client/grpc"
+)
+
+// knownRoutes сопоставляет путь и список допустимых HTTP-методов для выдачи
+// корректного 405 Method Not Allowed в едином JSON-формате.
+var knownRoutes = map[string]string{
+        "/ping":                    http.MethodGet,
+        "/api/auth/login":          http.MethodPost,
+        "/api/transactions":        http.MethodGet + ", " + http.MethodPost,
+        "/api/transactions/bulk":   http.MethodPost,
+        "/api/budgets":             http.MethodGet + ", " + http.MethodPost,
+        "/api/reports/summary":     http.MethodGet,
+        "/api/transactions/import": http.MethodPost,
+        "/api/transactions/export": http.MethodGet,
+}
+
+// API — HTTP-обработчики Gateway поверх gRPC-клиента Ledger.
+type API struct {
+        ledger *grpcclient.Client
+        auth   *auth.Manager
+}
+
+// New создаёт HTTP-слой поверх клиента Ledger и менеджера JWT.
+func New(ledger *grpcclient.Client, manager *auth.Manager) *API {
+        <span class="cov5" title="12">return &amp;API{ledger: ledger, auth: manager}
+</span>}
+
+// Handler регистрирует публичные и защищённые маршруты.
+//
+// Публичные: GET /ping, POST /api/auth/login.
+// Защищённые (JWT): /api/budgets, /api/transactions, /api/reports/*.
+func (a *API) Handler() http.Handler {
+        <span class="cov5" title="12">mux := http.NewServeMux()
+        requireAuth := func(h http.HandlerFunc) http.Handler </span>{
+                <span class="cov10" title="96">return JWTAuth(a.auth)(h)
+</span>        }
+
+        // Публичные маршруты.
+        <span class="cov5" title="12">mux.HandleFunc("GET /ping", a.ping)
+        mux.HandleFunc("POST /api/auth/login", a.login)
+</span>
+        // Защищённые маршруты (JWT).
+        <span class="cov5" title="12">mux.Handle("POST /api/transactions", requireAuth(a.createTransaction))
+        mux.Handle("POST /api/transactions/bulk", requireAuth(a.bulkTransactions))
+        mux.Handle("GET /api/transactions", requireAuth(a.listTransactions))
+        mux.Handle("POST /api/budgets", requireAuth(a.createBudget))
+        mux.Handle("GET /api/budgets", requireAuth(a.listBudgets))
+        mux.Handle("GET /api/reports/summary", requireAuth(a.reportSummary))
+        mux.Handle("POST /api/transactions/import", requireAuth(a.importTransactions))
+        mux.Handle("GET /api/transactions/export", requireAuth(a.exportTransactions))
+</span>
+        // Единый JSON-формат ошибок для неизвестных путей и методов.
+        <span class="cov5" title="12">mux.HandleFunc("/", a.notFound)
+</span>
+        <span class="cov5" title="12">return Chain(mux, ContentTypeJSON, Logging)</span>
+}
+
+// ping обрабатывает GET /ping (публичный, без авторизации).
+func (a *API) ping(w http.ResponseWriter, _ *http.Request) {
+        <span class="cov3" title="3">writeJSON(w, http.StatusOK, PingResponse{Status: "ok"})
+</span>}
+
+// login обрабатывает POST /api/auth/login и выдаёт JWT.
+func (a *API) login(w http.ResponseWriter, r *http.Request) {
+        <span class="cov3" title="3">var req LoginRequest
+        if err := json.NewDecoder(r.Body).Decode(&amp;req); err != nil </span>{
+                <span class="cov0" title="0">writeError(w, http.StatusBadRequest, "invalid JSON body: "+err.Error())
+                return
+</span>        }
+
+        <span class="cov3" title="3">if !a.auth.Authenticate(req.Username, req.Password) </span>{
+                <span class="cov1" title="1">writeError(w, http.StatusUnauthorized, errUnauthorized)
+                return
+</span>        }
+
+        <span class="cov2" title="2">token, err := a.auth.IssueToken(req.Username)
+        if err != nil </span>{
+                <span class="cov0" title="0">log.Printf("login failed: %v", err)
+                writeError(w, http.StatusInternalServerError, errInternal)
+                return
+</span>        }
+        <span class="cov2" title="2">writeJSON(w, http.StatusOK, LoginResponse{Token: token})</span>
+}
+
+// createTransaction обрабатывает POST /api/transactions.
+func (a *API) createTransaction(w http.ResponseWriter, r *http.Request) {
+        <span class="cov5" title="12">var req CreateTransactionRequest
+        if err := json.NewDecoder(r.Body).Decode(&amp;req); err != nil </span>{
+                <span class="cov0" title="0">writeError(w, http.StatusBadRequest, "invalid JSON body: "+err.Error())
+                return
+</span>        }
+
+        <span class="cov5" title="12">saved, err := a.ledger.AddTransaction(r.Context(), req.ToProto())
+        if err != nil </span>{
+                <span class="cov4" title="5">writeGRPCError(w, err)
+                return
+</span>        }
+        <span class="cov4" title="7">writeJSON(w, http.StatusCreated, newTransactionResponse(saved))</span>
+}
+
+// listTransactions обрабатывает GET /api/transactions.
+func (a *API) listTransactions(w http.ResponseWriter, r *http.Request) {
+        <span class="cov1" title="1">txs, err := a.ledger.ListTransactions(r.Context())
+        if err != nil </span>{
+                <span class="cov0" title="0">writeGRPCError(w, err)
+                return
+</span>        }
+        <span class="cov1" title="1">writeJSON(w, http.StatusOK, newTransactionResponses(txs))</span>
+}
+
+// createBudget обрабатывает POST /api/budgets.
+func (a *API) createBudget(w http.ResponseWriter, r *http.Request) {
+        <span class="cov4" title="6">var req CreateBudgetRequest
+        if err := json.NewDecoder(r.Body).Decode(&amp;req); err != nil </span>{
+                <span class="cov0" title="0">writeError(w, http.StatusBadRequest, "invalid JSON body: "+err.Error())
+                return
+</span>        }
+
+        <span class="cov4" title="6">saved, err := a.ledger.SetBudget(r.Context(), req.ToProto())
+        if err != nil </span>{
+                <span class="cov2" title="2">writeGRPCError(w, err)
+                return
+</span>        }
+        <span class="cov3" title="4">writeJSON(w, http.StatusCreated, newBudgetResponse(saved))</span>
+}
+
+// listBudgets обрабатывает GET /api/budgets.
+func (a *API) listBudgets(w http.ResponseWriter, r *http.Request) {
+        <span class="cov3" title="3">budgets, err := a.ledger.ListBudgets(r.Context())
+        if err != nil </span>{
+                <span class="cov0" title="0">writeGRPCError(w, err)
+                return
+</span>        }
+        <span class="cov3" title="3">writeJSON(w, http.StatusOK, newBudgetResponses(budgets))</span>
+}
+
+// reportSummary обрабатывает GET /api/reports/summary?from=YYYY-MM-DD&amp;to=YYYY-MM-DD.
+func (a *API) reportSummary(w http.ResponseWriter, r *http.Request) {
+        <span class="cov4" title="7">from, to, err := parseDateRange(r)
+        if err != nil </span>{
+                <span class="cov3" title="4">writeError(w, http.StatusBadRequest, err.Error())
+                return
+</span>        }
+
+        <span class="cov3" title="3">summary, err := a.ledger.GetReportSummary(r.Context(), from, to)
+        if err != nil </span>{
+                <span class="cov0" title="0">writeGRPCError(w, err)
+                return
+</span>        }
+
+        <span class="cov3" title="3">items := make([]ReportCategoryResponse, 0, len(summary.GetByCategory()))
+        for _, item := range summary.GetByCategory() </span>{
+                <span class="cov3" title="4">items = append(items, ReportCategoryResponse{
+                        Category:           item.GetCategory(),
+                        Total:              item.GetTotal(),
+                        Limit:              item.GetLimit(),
+                        BudgetUsagePercent: item.GetBudgetUsagePercent(),
+                        OverBudget:         item.GetOverBudget(),
+                })
+</span>        }
+        <span class="cov3" title="3">writeJSON(w, http.StatusOK, ReportSummaryResponse{
+                From:               summary.GetFrom(),
+                To:                 summary.GetTo(),
+                Total:              summary.GetTotal(),
+                TotalLimit:         summary.GetTotalLimit(),
+                BudgetUsagePercent: summary.GetBudgetUsagePercent(),
+                ByCategory:         items,
+        })</span>
+}
+
+// bulkTransactions обрабатывает POST /api/transactions/bulk.
+//
+// Транзакции пишутся конкурентно пулом воркеров в Ledger; число воркеров
+// задаётся полем workers (по умолчанию 4). Отмена HTTP-запроса клиентом
+// пробрасывается в контекст и останавливает обработку.
+func (a *API) bulkTransactions(w http.ResponseWriter, r *http.Request) {
+        <span class="cov2" title="2">var req BulkTransactionsRequest
+        if err := json.NewDecoder(r.Body).Decode(&amp;req); err != nil </span>{
+                <span class="cov0" title="0">writeError(w, http.StatusBadRequest, "invalid JSON body: "+err.Error())
+                return
+</span>        }
+        <span class="cov2" title="2">if len(req.Transactions) == 0 </span>{
+                <span class="cov1" title="1">writeError(w, http.StatusBadRequest, "требуется непустой массив transactions")
+                return
+</span>        }
+
+        <span class="cov1" title="1">inputs := make([]*ledgerv1.TransactionInput, 0, len(req.Transactions))
+        for _, item := range req.Transactions </span>{
+                <span class="cov3" title="3">inputs = append(inputs, item.ToProto())
+</span>        }
+
+        <span class="cov1" title="1">result, err := a.ledger.BulkAddTransactions(r.Context(), inputs, req.Workers)
+        if err != nil </span>{
+                <span class="cov0" title="0">writeGRPCError(w, err)
+                return
+</span>        }
+        <span class="cov1" title="1">writeJSON(w, http.StatusCreated, newImportResponse(result))</span>
+}
+
+// importTransactions обрабатывает POST /api/transactions/import.
+//
+// Поддерживает два варианта тела:
+//   - {"csv": "date,category,amount,description\n..."} — импорт CSV;
+//   - {"transactions":[{...}, ...]} — импорт массива JSON.
+func (a *API) importTransactions(w http.ResponseWriter, r *http.Request) {
+        <span class="cov1" title="1">var payload struct {
+                CSV          string                     `json:"csv"`
+                Transactions []CreateTransactionRequest `json:"transactions"`
+</span>        }
+        <span class="cov1" title="1">if err := json.NewDecoder(r.Body).Decode(&amp;payload); err != nil </span>{
+                <span class="cov0" title="0">writeError(w, http.StatusBadRequest, "invalid JSON body: "+err.Error())
+                return
+</span>        }
+
+        <span class="cov1" title="1">var (
+                result *ledgerv1.ImportTransactionsResponse
+                err    error
+        )
+        if strings.TrimSpace(payload.CSV) != "" </span>{
+                <span class="cov1" title="1">result, err = a.ledger.ImportTransactionsCSV(r.Context(), []byte(payload.CSV))
+</span>        } else <span class="cov0" title="0">if len(payload.Transactions) &gt; 0 </span>{
+                <span class="cov0" title="0">inputs := make([]*ledgerv1.TransactionInput, 0, len(payload.Transactions))
+                for _, item := range payload.Transactions </span>{
+                        <span class="cov0" title="0">inputs = append(inputs, item.ToProto())
+</span>                }
+                <span class="cov0" title="0">result, err = a.ledger.ImportTransactions(r.Context(), inputs)</span>
+        } else {
+                <span class="cov0" title="0">writeError(w, http.StatusBadRequest, "требуется поле csv или transactions")
+                return
+</span>        }
+
+        <span class="cov1" title="1">if err != nil </span>{
+                <span class="cov0" title="0">writeGRPCError(w, err)
+                return
+</span>        }
+
+        <span class="cov1" title="1">writeJSON(w, http.StatusCreated, newImportResponse(result))</span>
+}
+
+// exportTransactions обрабатывает GET /api/transactions/export и отдаёт CSV.
+func (a *API) exportTransactions(w http.ResponseWriter, r *http.Request) {
+        <span class="cov2" title="2">data, err := a.ledger.ExportTransactionsCSV(r.Context())
+        if err != nil </span>{
+                <span class="cov0" title="0">writeGRPCError(w, err)
+                return
+</span>        }
+        <span class="cov2" title="2">writeRaw(w, http.StatusOK, "text/csv; charset=utf-8", data)</span>
+}
+
+// notFound обслуживает неизвестные маршруты: 405 для известного пути
+// с неподдерживаемым методом и 404 для всех остальных случаев.
+func (a *API) notFound(w http.ResponseWriter, r *http.Request) {
+        <span class="cov2" title="2">path := strings.TrimSuffix(r.URL.Path, "/")
+        if allowed, ok := knownRoutes[path]; ok </span>{
+                <span class="cov1" title="1">w.Header().Set("Allow", allowed)
+                writeError(w, http.StatusMethodNotAllowed, errMethodNotAllowed)
+                return
+</span>        }
+        <span class="cov1" title="1">writeError(w, http.StatusNotFound, errNotFound)</span>
+}
+
+// parseDateRange разбирает параметры from/to в формате YYYY-MM-DD.
+func parseDateRange(r *http.Request) (string, string, error) {
+        <span class="cov4" title="7">fromRaw := strings.TrimSpace(r.URL.Query().Get("from"))
+        toRaw := strings.TrimSpace(r.URL.Query().Get("to"))
+</span>
+        <span class="cov4" title="7">if fromRaw == "" || toRaw == "" </span>{
+                <span class="cov2" title="2">return "", "", fmt.Errorf("параметры from и to обязательны (формат YYYY-MM-DD)")
+</span>        }
+
+        <span class="cov4" title="5">from, err := time.Parse(time.DateOnly, fromRaw)
+        if err != nil </span>{
+                <span class="cov1" title="1">return "", "", fmt.Errorf("некорректный параметр from: %q", fromRaw)
+</span>        }
+        <span class="cov3" title="4">to, err := time.Parse(time.DateOnly, toRaw)
+        if err != nil </span>{
+                <span class="cov0" title="0">return "", "", fmt.Errorf("некорректный параметр to: %q", toRaw)
+</span>        }
+        <span class="cov3" title="4">if to.Before(from) </span>{
+                <span class="cov1" title="1">return "", "", fmt.Errorf("некорректный интервал: from позже to")
+</span>        }
+        <span class="cov3" title="3">return from.Format(time.DateOnly), to.Format(time.DateOnly), nil</span>
+}
+
+// newImportResponse конвертирует результат импорта в DTO ответа.
+func newImportResponse(result *ledgerv1.ImportTransactionsResponse) ImportResponse {
+        <span class="cov2" title="2">imported := newTransactionResponses(result.GetImported())
+        errs := make([]ImportErrorResponse, 0, len(result.GetErrors()))
+        for _, item := range result.GetErrors() </span>{
+                <span class="cov1" title="1">errs = append(errs, ImportErrorResponse{Index: int(item.GetIndex()), Message: item.GetMessage()})
+</span>        }
+        <span class="cov2" title="2">return ImportResponse{
+                Imported:      imported,
+                Errors:        errs,
+                ImportedCount: int(result.GetImportedCount()),
+                FailedCount:   int(result.GetFailedCount()),
+</span>        }
+}
+</pre>
+		
+		<pre class="file" id="file5" style="display: none">package http
+
+import (
+        "context"
+        "log"
+        "net/http"
+        "strings"
+        "time"
+
+        "s7-go-course-final/services/gateway/internal/auth"
+)
+
+// Middleware — функция, оборачивающая http.Handler дополнительным поведением.
+type Middleware func(http.Handler) http.Handler
+
+// Chain применяет middleware к handler в порядке перечисления:
+// Chain(h, A, B) эквивалентен A(B(h)).
+func Chain(handler http.Handler, middlewares ...Middleware) http.Handler {
+        <span class="cov5" title="12">for i := len(middlewares) - 1; i &gt;= 0; i-- </span>{
+                <span class="cov7" title="24">handler = middlewares[i](handler)
+</span>        }
+        <span class="cov5" title="12">return handler</span>
+}
+
+// ContentTypeJSON проставляет Content-Type: application/json; charset=utf-8.
+// Для ответов, уже задавших свой тип (например CSV), заголовок не меняется.
+func ContentTypeJSON(next http.Handler) http.Handler {
+        <span class="cov5" title="12">return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) </span>{
+                <span class="cov8" title="46">if w.Header().Get("Content-Type") == "" </span>{
+                        <span class="cov8" title="46">w.Header().Set("Content-Type", "application/json; charset=utf-8")
+</span>                }
+                <span class="cov8" title="46">next.ServeHTTP(w, r)</span>
+        })
+}
+
+// Logging логирует HTTP-метод, путь и длительность обработки запроса.
+func Logging(next http.Handler) http.Handler {
+        <span class="cov5" title="12">return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) </span>{
+                <span class="cov8" title="46">start := time.Now()
+                next.ServeHTTP(w, r)
+                log.Printf("%s %s %s", r.Method, r.URL.Path, time.Since(start))
+</span>        })
+}
+
+// contextKey — приватный тип ключа контекста.
+type contextKey string
+
+// usernameContextKey — ключ имени пользователя в контексте запроса.
+const usernameContextKey contextKey = "username"
+
+// JWTAuth проверяет заголовок Authorization: Bearer &lt;token&gt;.
+// При отсутствии/невалидности токена возвращает 401 Unauthorized.
+func JWTAuth(manager *auth.Manager) Middleware {
+        <span class="cov10" title="96">return func(next http.Handler) http.Handler </span>{
+                <span class="cov10" title="96">return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) </span>{
+                        <span class="cov8" title="38">header := strings.TrimSpace(r.Header.Get("Authorization"))
+                        if header == "" </span>{
+                                <span class="cov3" title="3">writeError(w, http.StatusUnauthorized, errUnauthorized)
+                                return
+</span>                        }
+
+                        <span class="cov8" title="35">parts := strings.SplitN(header, " ", 2)
+                        if len(parts) != 2 || !strings.EqualFold(parts[0], "Bearer") </span>{
+                                <span class="cov0" title="0">writeError(w, http.StatusUnauthorized, errUnauthorized)
+                                return
+</span>                        }
+
+                        <span class="cov8" title="35">claims, err := manager.ParseToken(strings.TrimSpace(parts[1]))
+                        if err != nil </span>{
+                                <span class="cov1" title="1">writeError(w, http.StatusUnauthorized, errUnauthorized)
+                                return
+</span>                        }
+
+                        <span class="cov7" title="34">ctx := context.WithValue(r.Context(), usernameContextKey, claims.Username)
+                        next.ServeHTTP(w, r.WithContext(ctx))</span>
+                })
+        }
+}
+</pre>
+		
+		<pre class="file" id="file6" style="display: none">package http
+
+import (
+        "bytes"
+        "encoding/json"
+        "net/http"
+)
+
+// writeJSON сериализует v в JSON и отправляет ответ с указанным статусом.
+//
+// HTML-экранирование отключено: иначе кириллица в сообщениях об ошибках
+// превращается в \uXXXX-последовательности, и единый формат ошибки читается
+// глазами куда хуже. Ответ отдаётся как application/json (см. ContentTypeJSON).
+func writeJSON(w http.ResponseWriter, status int, v any) {
+        <span class="cov10" title="44">buf := new(bytes.Buffer)
+        encoder := json.NewEncoder(buf)
+        encoder.SetEscapeHTML(false)
+        if err := encoder.Encode(v); err != nil </span>{
+                <span class="cov0" title="0">http.Error(w, `{"error":"internal server error"}`, http.StatusInternalServerError)
+                return
+</span>        }
+
+        <span class="cov10" title="44">w.WriteHeader(status)
+        _, _ = w.Write(buf.Bytes())</span>
+}
+
+// writeError отправляет ошибку единого формата: {"error": "текст ошибки"}.
+func writeError(w http.ResponseWriter, status int, message string) {
+        <span class="cov8" title="19">writeJSON(w, status, errorResponse{Error: message})
+</span>}
+
+// writeRaw отправляет сырой ответ (например CSV) с указанным Content-Type.
+func writeRaw(w http.ResponseWriter, status int, contentType string, data []byte) {
+        <span class="cov2" title="2">w.Header().Set("Content-Type", contentType)
+        w.WriteHeader(status)
+        _, _ = w.Write(data)
+</span>}
+</pre>
+		
+		<pre class="file" id="file7" style="display: none">// Package cache определяет абстракцию TTL-кэша отчётов и бюджетов,
+// используемую слоем бизнес-логики, а также общие соглашения о ключах.
+//
+// Конкретная реализация находится в подпакете redis. Слой usecase зависит
+// только от этого интерфейса и не знает, что под ним Redis.
+package cache
+
+import (
+        "context"
+        "time"
+
+        "s7-go-course-final/services/ledger/internal/domain"
+)
+
+// Соглашения о ключах и TTL.
+const (
+        // BudgetsKey — ключ кэша списка бюджетов.
+        BudgetsKey = "budgets:all"
+        // BudgetsTTL — время жизни кэша списка бюджетов.
+        BudgetsTTL = 20 * time.Second
+        // ReportKeyPrefix — префикс ключей кэша отчётов.
+        ReportKeyPrefix = "report:summary:"
+        // ReportTTL — время жизни кэша сводного отчёта.
+        ReportTTL = 30 * time.Second
+)
+
+// ReportKey формирует ключ кэша отчёта: report:summary:&lt;from&gt;:&lt;to&gt;.
+func ReportKey(from, to string) string {
+        <span class="cov10" title="12">return ReportKeyPrefix + from + ":" + to
+</span>}
+
+// Cache — абстракция TTL-кэша. Реализация должна быть безопасна при
+// недоступном хранилище (операции становятся no-op).
+type Cache interface {
+        // GetReportSummary возвращает закэшированный отчёт, если он есть.
+        GetReportSummary(ctx context.Context, key string) (domain.ReportSummary, bool)
+        // SetReportSummary сохраняет отчёт в кэш с TTL ReportTTL.
+        SetReportSummary(ctx context.Context, key string, summary domain.ReportSummary)
+        // GetBudgets читает закэшированный список бюджетов в dst.
+        GetBudgets(ctx context.Context, dst any) bool
+        // SetBudgets сохраняет список бюджетов в кэш с TTL BudgetsTTL.
+        SetBudgets(ctx context.Context, value any) error
+        // InvalidateReports удаляет все закэшированные отчёты.
+        InvalidateReports(ctx context.Context)
+        // InvalidateBudgets удаляет кэш списка бюджетов.
+        InvalidateBudgets(ctx context.Context)
+}
+</pre>
+		
+		<pre class="file" id="file8" style="display: none">// Package redis реализует TTL-кэш отчётов и бюджетов поверх Redis.
+//
+// Клиент создаётся из переменных окружения REDIS_ADDR, REDIS_DB и
+// REDIS_PASSWORD. Если Redis недоступен, сервис продолжает работать без кэша:
+// nil-значение *Cache безопасно, все методы становятся no-op.
+package redis
+
+import (
+        "context"
+        "encoding/json"
+        "errors"
+        "fmt"
+        "log"
+        "os"
+        "strconv"
+        "time"
+
+        "github.com/redis/go-redis/v9"
+
+        "s7-go-course-final/services/ledger/internal/cache"
+        "s7-go-course-final/services/ledger/internal/domain"
+)
+
+// Параметры подключения по умолчанию и TTL кэширования.
+const (
+        defaultAddr = "localhost:6379"
+        pingTimeout = 5 * time.Second
+)
+
+// Cache оборачивает клиент Redis. nil-значение безопасно (no-op).
+type Cache struct {
+        rdb *redis.Client
+}
+
+// Config — конфигурация подключения к Redis.
+type Config struct {
+        Addr     string
+        DB       int
+        Password string
+}
+
+// ConfigFromEnv читает конфигурацию Redis из переменных окружения.
+func ConfigFromEnv() Config {
+        <span class="cov0" title="0">cfg := Config{
+                Addr:     getenv("REDIS_ADDR", defaultAddr),
+                Password: os.Getenv("REDIS_PASSWORD"),
+</span>        }
+        <span class="cov0" title="0">if raw := os.Getenv("REDIS_DB"); raw != "" </span>{
+                <span class="cov0" title="0">if db, err := strconv.Atoi(raw); err == nil </span>{
+                        <span class="cov0" title="0">cfg.DB = db
+</span>                } else {
+                        <span class="cov0" title="0">log.Printf("invalid REDIS_DB %q, using 0: %v", raw, err)
+</span>                }
+        }
+        <span class="cov0" title="0">return cfg</span>
+}
+
+// New создаёт клиент Redis и проверяет соединение через Ping.
+func New(ctx context.Context, cfg Config) (*Cache, error) {
+        <span class="cov0" title="0">rdb := redis.NewClient(&amp;redis.Options{
+                Addr:     cfg.Addr,
+                Password: cfg.Password,
+                DB:       cfg.DB,
+        })
+</span>
+        <span class="cov0" title="0">pingCtx, cancel := context.WithTimeout(ctx, pingTimeout)
+        defer cancel()
+</span>
+        <span class="cov0" title="0">if err := rdb.Ping(pingCtx).Err(); err != nil </span>{
+                <span class="cov0" title="0">_ = rdb.Close()
+                return nil, fmt.Errorf("redis ping failed (%s): %w", cfg.Addr, err)
+</span>        }
+
+        <span class="cov0" title="0">log.Printf("Connected to Redis at %s (db=%d)", cfg.Addr, cfg.DB)
+        return &amp;Cache{rdb: rdb}, nil</span>
+}
+
+// NewFromEnv читает конфигурацию из окружения и создаёт клиент Redis.
+func NewFromEnv(ctx context.Context) (*Cache, error) {
+        <span class="cov0" title="0">return New(ctx, ConfigFromEnv())
+</span>}
+
+// Close закрывает соединение с Redis.
+func (c *Cache) Close() error {
+        <span class="cov0" title="0">if c == nil || c.rdb == nil </span>{
+                <span class="cov0" title="0">return nil
+</span>        }
+        <span class="cov0" title="0">return c.rdb.Close()</span>
+}
+
+// GetJSON читает ключ и десериализует JSON-значение.
+// Возвращает true только при успешном попадании в кэш.
+func (c *Cache) GetJSON(ctx context.Context, key string, dst any) bool {
+        <span class="cov0" title="0">if c == nil || c.rdb == nil </span>{
+                <span class="cov0" title="0">return false
+</span>        }
+
+        <span class="cov0" title="0">raw, err := c.rdb.Get(ctx, key).Bytes()
+        if err != nil </span>{
+                <span class="cov0" title="0">if !errors.Is(err, redis.Nil) </span>{
+                        <span class="cov0" title="0">log.Printf("cache get %s failed: %v", key, err)
+</span>                }
+                <span class="cov0" title="0">return false</span>
+        }
+
+        <span class="cov0" title="0">if err := json.Unmarshal(raw, dst); err != nil </span>{
+                <span class="cov0" title="0">log.Printf("cache decode %s failed: %v", key, err)
+                _ = c.rdb.Del(ctx, key).Err()
+                return false
+</span>        }
+        <span class="cov0" title="0">return true</span>
+}
+
+// SetJSON сериализует значение в JSON и сохраняет его с TTL.
+func (c *Cache) SetJSON(ctx context.Context, key string, value any, ttl time.Duration) error {
+        <span class="cov0" title="0">if c == nil || c.rdb == nil </span>{
+                <span class="cov0" title="0">return nil
+</span>        }
+
+        <span class="cov0" title="0">raw, err := json.Marshal(value)
+        if err != nil </span>{
+                <span class="cov0" title="0">return fmt.Errorf("cache marshal %s: %w", key, err)
+</span>        }
+        <span class="cov0" title="0">if err := c.rdb.Set(ctx, key, raw, ttl).Err(); err != nil </span>{
+                <span class="cov0" title="0">return fmt.Errorf("cache set %s: %w", key, err)
+</span>        }
+        <span class="cov0" title="0">return nil</span>
+}
+
+// Del удаляет ключи из кэша.
+func (c *Cache) Del(ctx context.Context, keys ...string) error {
+        <span class="cov0" title="0">if c == nil || c.rdb == nil </span>{
+                <span class="cov0" title="0">return nil
+</span>        }
+        <span class="cov0" title="0">if err := c.rdb.Del(ctx, keys...).Err(); err != nil </span>{
+                <span class="cov0" title="0">return fmt.Errorf("cache del: %w", err)
+</span>        }
+        <span class="cov0" title="0">return nil</span>
+}
+
+// DeletePrefix удаляет все ключи с указанным префиксом (через SCAN + DEL).
+func (c *Cache) DeletePrefix(ctx context.Context, prefix string) error {
+        <span class="cov0" title="0">if c == nil || c.rdb == nil </span>{
+                <span class="cov0" title="0">return nil
+</span>        }
+
+        <span class="cov0" title="0">var cursor uint64
+        for </span>{
+                <span class="cov0" title="0">keys, next, err := c.rdb.Scan(ctx, cursor, prefix+"*", 100).Result()
+                if err != nil </span>{
+                        <span class="cov0" title="0">return fmt.Errorf("cache scan %s*: %w", prefix, err)
+</span>                }
+                <span class="cov0" title="0">if len(keys) &gt; 0 </span>{
+                        <span class="cov0" title="0">if err := c.rdb.Del(ctx, keys...).Err(); err != nil </span>{
+                                <span class="cov0" title="0">return fmt.Errorf("cache del prefix %s*: %w", prefix, err)
+</span>                        }
+                }
+                <span class="cov0" title="0">cursor = next
+                if cursor == 0 </span>{
+                        <span class="cov0" title="0">return nil
+</span>                }
+        }
+}
+
+// Ping проверяет доступность Redis.
+func (c *Cache) Ping(ctx context.Context) error {
+        <span class="cov0" title="0">if c == nil || c.rdb == nil </span>{
+                <span class="cov0" title="0">return errors.New("redis cache is not initialized")
+</span>        }
+        <span class="cov0" title="0">return c.rdb.Ping(ctx).Err()</span>
+}
+
+// GetBudgets читает закэшированный список бюджетов в dst.
+func (c *Cache) GetBudgets(ctx context.Context, dst any) bool {
+        <span class="cov0" title="0">return c.GetJSON(ctx, cache.BudgetsKey, dst)
+</span>}
+
+// SetBudgets сохраняет список бюджетов в кэш с TTL 20 секунд.
+func (c *Cache) SetBudgets(ctx context.Context, value any) error {
+        <span class="cov0" title="0">return c.SetJSON(ctx, cache.BudgetsKey, value, cache.BudgetsTTL)
+</span>}
+
+// GetReportSummary возвращает закэшированный отчёт, если он есть.
+func (c *Cache) GetReportSummary(ctx context.Context, key string) (domain.ReportSummary, bool) {
+        <span class="cov0" title="0">var summary domain.ReportSummary
+        if !c.GetJSON(ctx, key, &amp;summary) </span>{
+                <span class="cov0" title="0">return domain.ReportSummary{}, false
+</span>        }
+        <span class="cov0" title="0">if summary.ByCategory == nil </span>{
+                <span class="cov0" title="0">summary.ByCategory = []domain.ReportCategory{}
+</span>        }
+        <span class="cov0" title="0">return summary, true</span>
+}
+
+// SetReportSummary сохраняет отчёт в кэш с TTL 30 секунд.
+func (c *Cache) SetReportSummary(ctx context.Context, key string, summary domain.ReportSummary) {
+        <span class="cov0" title="0">if err := c.SetJSON(ctx, key, summary, cache.ReportTTL); err != nil </span>{
+                <span class="cov0" title="0">log.Printf("cache set %s failed: %v", key, err)
+                return
+</span>        }
+        <span class="cov0" title="0">log.Printf("cache miss -&gt; set: %s", key)</span>
+}
+
+// InvalidateReports удаляет все закэшированные отчёты.
+func (c *Cache) InvalidateReports(ctx context.Context) {
+        <span class="cov0" title="0">if err := c.DeletePrefix(ctx, cache.ReportKeyPrefix); err != nil </span>{
+                <span class="cov0" title="0">log.Printf("cache flush report prefix failed: %v", err)
+</span>        }
+}
+
+// InvalidateBudgets удаляет кэш списка бюджетов.
+func (c *Cache) InvalidateBudgets(ctx context.Context) {
+        <span class="cov0" title="0">if err := c.Del(ctx, cache.BudgetsKey); err != nil </span>{
+                <span class="cov0" title="0">log.Printf("cache del %s failed: %v", cache.BudgetsKey, err)
+</span>        }
+}
+
+// getenv возвращает значение переменной окружения или значение по умолчанию.
+func getenv(key, fallback string) string {
+        <span class="cov0" title="0">if v := os.Getenv(key); v != "" </span>{
+                <span class="cov0" title="0">return v
+</span>        }
+        <span class="cov0" title="0">return fallback</span>
+}
+</pre>
+		
+		<pre class="file" id="file9" style="display: none">package domain
+
+import "strings"
+
+// Budget представляет лимит расходов по определённой категории.
+type Budget struct {
+        Category string  `json:"category"`
+        Limit    float64 `json:"limit"`
+        Period   string  `json:"period,omitempty"`
+}
+
+// Validate проверяет корректность полей бюджета:
+//   - Category не пустая (с учётом пробелов);
+//   - Limit &gt; 0.
+func (b Budget) Validate() error {
+        <span class="cov10" title="29">if strings.TrimSpace(b.Category) == "" </span>{
+                <span class="cov4" title="4">return ErrEmptyCategory
+</span>        }
+        <span class="cov9" title="25">if b.Limit &lt;= 0 </span>{
+                <span class="cov5" title="5">return ErrInvalidLimit
+</span>        }
+        <span class="cov9" title="20">return nil</span>
+}
+</pre>
+		
+		<pre class="file" id="file10" style="display: none">package domain
+
+import (
+        "strings"
+        "time"
+)
+
+// Validatable — интерфейс для объектов, поддерживающих валидацию своих данных.
+type Validatable interface {
+        Validate() error
+}
+
+// CheckValid валидирует любой объект типа Validatable (полиморфизм).
+func CheckValid(v Validatable) error {
+        <span class="cov2" title="4">return v.Validate()
+</span>}
+
+// NormalizeCategory приводит категорию к каноническому виду:
+// обрезает пробелы и переводит в нижний регистр.
+func NormalizeCategory(category string) string {
+        <span class="cov9" title="299">return strings.ToLower(strings.TrimSpace(category))
+</span>}
+
+// DateOnly отбрасывает время и приводит дату к полуночи UTC.
+func DateOnly(t time.Time) time.Time {
+        <span class="cov10" title="557">if t.IsZero() </span>{
+                <span class="cov2" title="3">return time.Time{}
+</span>        }
+        <span class="cov9" title="554">return time.Date(t.Year(), t.Month(), t.Day(), 0, 0, 0, 0, time.UTC)</span>
+}
+
+// ParseDate разбирает дату из строки. Поддерживаются форматы YYYY-MM-DD и RFC3339.
+// Пустая строка возвращает нулевое время без ошибки (дата будет проставлена
+// бизнес-логикой как текущая). Некорректное значение или год вне диапазона
+// [1970, 2100] возвращает ErrInvalidDate.
+func ParseDate(value string) (time.Time, error) {
+        <span class="cov6" title="53">value = strings.TrimSpace(value)
+        if value == "" </span>{
+                <span class="cov4" title="9">return time.Time{}, nil
+</span>        }
+
+        <span class="cov6" title="44">for _, layout := range []string{time.RFC3339, time.DateOnly} </span>{
+                <span class="cov7" title="87">parsed, err := time.Parse(layout, value)
+                if err != nil </span>{
+                        <span class="cov6" title="44">continue</span>
+                }
+                <span class="cov6" title="43">if parsed.Year() &lt; 1970 || parsed.Year() &gt; 2100 </span>{
+                        <span class="cov3" title="5">return time.Time{}, ErrInvalidDate
+</span>                }
+                <span class="cov6" title="38">return parsed, nil</span>
+        }
+        <span class="cov1" title="1">return time.Time{}, ErrInvalidDate</span>
+}
+</pre>
+		
+		<pre class="file" id="file11" style="display: none">// Package domain содержит доменные модели сервиса учёта личных финансов,
+// их валидацию и доменные ошибки. Пакет не зависит от инфраструктуры
+// (SQL, Redis, gRPC) и является ядром Clean Architecture.
+package domain
+
+import (
+        "errors"
+        "fmt"
+)
+
+var (
+        // ErrInvalidAmount возвращается, если сумма транзакции меньше или равна нулю.
+        ErrInvalidAmount = errors.New("сумма транзакции должна быть строго больше нуля")
+        // ErrEmptyCategory возвращается, если категория не указана или состоит только из пробелов.
+        ErrEmptyCategory = errors.New("категория не может быть пустой")
+        // ErrInvalidLimit возвращается, если лимит бюджета меньше или равен нулю.
+        ErrInvalidLimit = errors.New("лимит бюджета должен быть строго больше нуля")
+        // ErrInvalidDate возвращается, если дата транзакции некорректна.
+        ErrInvalidDate = errors.New("некорректная дата транзакции")
+        // ErrBudgetExceeded — базовое значение ошибки превышения лимита бюджета.
+        ErrBudgetExceeded = errors.New("budget exceeded")
+        // ErrInvalidDateRange возвращается при некорректном интервале отчёта.
+        ErrInvalidDateRange = errors.New("некорректный интервал отчёта: начало позже конца")
+)
+
+// BudgetExceededError предоставляет детальную информацию о превышении бюджета.
+// Ошибка совместима с ErrBudgetExceeded через errors.Is.
+type BudgetExceededError struct {
+        Category string
+        Limit    float64
+        Current  float64
+        Amount   float64
+}
+
+func (e *BudgetExceededError) Error() string {
+        <span class="cov10" title="11">return fmt.Sprintf("лимит по категории %q превышен: лимит %.2f, текущие траты %.2f, сумма транзакции %.2f (итого %.2f)",
+                e.Category, e.Limit, e.Current, e.Amount, e.Current+e.Amount)
+</span>}
+
+// Unwrap позволяет errors.Is(err, ErrBudgetExceeded) находить базовую ошибку.
+func (e *BudgetExceededError) Unwrap() error {
+        <span class="cov0" title="0">return ErrBudgetExceeded
+</span>}
+
+// NewBudgetExceeded формирует обёрнутую ошибку превышения бюджета.
+func NewBudgetExceeded(category string, limit, current, amount float64) error {
+        <span class="cov10" title="11">return fmt.Errorf("%w: %w", ErrBudgetExceeded, &amp;BudgetExceededError{
+                Category: category,
+                Limit:    limit,
+                Current:  current,
+                Amount:   amount,
+        })
+</span>}
+</pre>
+		
+		<pre class="file" id="file12" style="display: none">package domain
+
+import "math"
+
+// ReportCategory — суммарные расходы по одной категории и выполнение бюджета.
+//
+// Limit равен 0, если бюджет по категории не задан: тогда BudgetUsagePercent
+// и OverBudget остаются нулевыми, чтобы не показывать фиктивное «выполнение».
+type ReportCategory struct {
+        Category string `json:"category"`
+        // Total — потрачено по категории за период отчёта.
+        Total float64 `json:"total"`
+        // Limit — установленный лимит бюджета по категории (0 — бюджет не задан).
+        Limit float64 `json:"limit"`
+        // BudgetUsagePercent — процент выполнения бюджета: Total / Limit * 100.
+        BudgetUsagePercent float64 `json:"budget_usage_percent"`
+        // OverBudget — true, если расходы строго превысили лимит.
+        OverBudget bool `json:"over_budget"`
+}
+
+// BudgetUsagePercent рассчитывает процент выполнения бюджета: spent / limit * 100.
+//
+// Результат округляется до двух знаков: отчёт читают люди, а «30.007142857»
+// в нём выглядит как ошибка. Если лимит не задан (limit &lt;= 0), возвращается 0.
+func BudgetUsagePercent(spent, limit float64) float64 {
+        <span class="cov10" title="36">if limit &lt;= 0 </span>{
+                <span class="cov8" title="17">return 0
+</span>        }
+        <span class="cov8" title="19">return math.Round(spent/limit*100*100) / 100</span>
+}
+
+// ReportSummary — сводный отчёт по категориям за интервал [From, To].
+type ReportSummary struct {
+        From  string  `json:"from"`
+        To    string  `json:"to"`
+        Total float64 `json:"total"`
+        // TotalLimit — суммарный лимит по категориям, у которых задан бюджет.
+        TotalLimit float64 `json:"total_limit"`
+        // BudgetUsagePercent — процент выполнения общего лимита: Total / TotalLimit * 100.
+        BudgetUsagePercent float64          `json:"budget_usage_percent"`
+        ByCategory         []ReportCategory `json:"by_category"`
+}
+</pre>
+		
+		<pre class="file" id="file13" style="display: none">package domain
+
+import (
+        "strings"
+        "time"
+)
+
+// Transaction представляет финансовую транзакцию.
+type Transaction struct {
+        ID          int64     `json:"id"`
+        Amount      float64   `json:"amount"`
+        Category    string    `json:"category"`
+        Description string    `json:"description"`
+        Date        time.Time `json:"date"`
+}
+
+// Validate проверяет корректность полей транзакции:
+//   - Amount &gt; 0;
+//   - Category не пустая (с учётом пробелов);
+//   - Date: если задана, год должен быть в диапазоне [1970, 2100].
+func (tx Transaction) Validate() error {
+        <span class="cov10" title="278">if tx.Amount &lt;= 0 </span>{
+                <span class="cov4" title="10">return ErrInvalidAmount
+</span>        }
+        <span class="cov9" title="268">if strings.TrimSpace(tx.Category) == "" </span>{
+                <span class="cov3" title="5">return ErrEmptyCategory
+</span>        }
+        <span class="cov9" title="263">if !tx.Date.IsZero() &amp;&amp; (tx.Date.Year() &lt; 1970 || tx.Date.Year() &gt; 2100) </span>{
+                <span class="cov2" title="2">return ErrInvalidDate
+</span>        }
+        <span class="cov9" title="261">return nil</span>
+}
+</pre>
+		
+		<pre class="file" id="file14" style="display: none">// Package memory реализует in-memory хранилище Ledger.
+//
+// Оно предназначено для unit-тестов бизнес-логики без PostgreSQL и полностью
+// повторяет контракт репозитория Postgres: валидация лимита, нормализация
+// категорий, сортировки и не-nil пустые срезы.
+package memory
+
+import (
+        "context"
+        "sort"
+        "sync"
+        "time"
+
+        "s7-go-course-final/services/ledger/internal/domain"
+)
+
+// Repository — потокобезопасное in-memory хранилище.
+type Repository struct {
+        mu           sync.RWMutex
+        transactions []domain.Transaction
+        budgets      map[string]domain.Budget
+}
+
+// New создаёт пустое in-memory хранилище.
+func New() *Repository {
+        <span class="cov6" title="40">return &amp;Repository{
+                transactions: make([]domain.Transaction, 0),
+                budgets:      make(map[string]domain.Budget),
+</span>        }
+}
+
+// SetBudget сохраняет бюджет по нормализованной категории.
+func (r *Repository) SetBudget(_ context.Context, b domain.Budget) error {
+        <span class="cov6" title="23">r.mu.Lock()
+        defer r.mu.Unlock()
+        r.budgets[b.Category] = b
+        return nil
+</span>}
+
+// ListBudgets возвращает отсортированную копию бюджетов.
+func (r *Repository) ListBudgets(_ context.Context) ([]domain.Budget, error) {
+        <span class="cov5" title="20">r.mu.RLock()
+        defer r.mu.RUnlock()
+</span>
+        <span class="cov5" title="20">result := make([]domain.Budget, 0, len(r.budgets))
+        for _, b := range r.budgets </span>{
+                <span class="cov5" title="15">result = append(result, b)
+</span>        }
+        <span class="cov5" title="20">sort.Slice(result, func(i, j int) bool </span>{
+                <span class="cov3" title="5">return result[i].Category &lt; result[j].Category
+</span>        })
+        <span class="cov5" title="20">return result, nil</span>
+}
+
+// AddTransaction проверяет лимит и добавляет транзакцию.
+func (r *Repository) AddTransaction(_ context.Context, tx domain.Transaction) (domain.Transaction, error) {
+        <span class="cov10" title="261">r.mu.Lock()
+        defer r.mu.Unlock()
+</span>
+        <span class="cov10" title="261">if tx.ID == 0 </span>{
+                <span class="cov10" title="261">tx.ID = int64(len(r.transactions) + 1)
+</span>        }
+
+        <span class="cov10" title="261">if budget, exists := r.budgets[tx.Category]; exists </span>{
+                <span class="cov6" title="28">spent := r.sumLocked(tx.Category)
+                if spent+tx.Amount &gt; budget.Limit </span>{
+                        <span class="cov4" title="9">return domain.Transaction{}, domain.NewBudgetExceeded(budget.Category, budget.Limit, spent, tx.Amount)
+</span>                }
+        }
+
+        <span class="cov9" title="252">tx.Date = domain.DateOnly(tx.Date)
+        r.transactions = append(r.transactions, tx)
+        return tx, nil</span>
+}
+
+// ListTransactions возвращает копию транзакций.
+func (r *Repository) ListTransactions(_ context.Context) ([]domain.Transaction, error) {
+        <span class="cov4" title="11">r.mu.RLock()
+        defer r.mu.RUnlock()
+</span>
+        <span class="cov4" title="11">result := make([]domain.Transaction, len(r.transactions))
+        copy(result, r.transactions)
+        return result, nil
+</span>}
+
+// SumByCategory возвращает сумму расходов по категории.
+func (r *Repository) SumByCategory(_ context.Context, category string) (float64, error) {
+        <span class="cov1" title="1">r.mu.RLock()
+        defer r.mu.RUnlock()
+        return r.sumLocked(category), nil
+</span>}
+
+// sumLocked считает расходы по категории при удержанной блокировке.
+func (r *Repository) sumLocked(category string) float64 {
+        <span class="cov6" title="29">var total float64
+        for _, tx := range r.transactions </span>{
+                <span class="cov7" title="49">if tx.Category == category </span>{
+                        <span class="cov7" title="49">total += tx.Amount
+</span>                }
+        }
+        <span class="cov6" title="29">return total</span>
+}
+
+// CategoryTotals агрегирует расходы по категориям за интервал [from, to].
+func (r *Repository) CategoryTotals(_ context.Context, from, to time.Time) ([]domain.ReportCategory, error) {
+        <span class="cov5" title="12">r.mu.RLock()
+        defer r.mu.RUnlock()
+</span>
+        <span class="cov5" title="12">totals := make(map[string]float64)
+        for _, tx := range r.transactions </span>{
+                <span class="cov6" title="26">day := domain.DateOnly(tx.Date)
+                if day.Before(from) || day.After(to) </span>{
+                        <span class="cov2" title="3">continue</span>
+                }
+                <span class="cov6" title="23">totals[tx.Category] += tx.Amount</span>
+        }
+
+        <span class="cov5" title="12">categories := make([]string, 0, len(totals))
+        for category := range totals </span>{
+                <span class="cov5" title="17">categories = append(categories, category)
+</span>        }
+        <span class="cov5" title="12">sort.Strings(categories)
+</span>
+        <span class="cov5" title="12">result := make([]domain.ReportCategory, 0, len(categories))
+        for _, category := range categories </span>{
+                <span class="cov5" title="17">result = append(result, domain.ReportCategory{Category: category, Total: totals[category]})
+</span>        }
+        <span class="cov5" title="12">return result, nil</span>
+}
+
+// Reset полностью очищает хранилище.
+func (r *Repository) Reset(_ context.Context) error {
+        <span class="cov1" title="1">r.mu.Lock()
+        defer r.mu.Unlock()
+        r.transactions = make([]domain.Transaction, 0)
+        r.budgets = make(map[string]domain.Budget)
+        return nil
+</span>}
+</pre>
+		
+		<pre class="file" id="file15" style="display: none">// Package postgres реализует хранилище сервиса Ledger на PostgreSQL.
+//
+// Используется драйвер github.com/jackc/pgx/v5/stdlib поверх database/sql
+// с настроенным пулом соединений. Пакет не содержит бизнес-логики: проверка
+// лимита бюджета при вставке транзакции выполняется атомарно (в одной
+// транзакции БД), чтобы исключить гонки между параллельными запросами.
+package postgres
+
+import (
+        "context"
+        "database/sql"
+        "errors"
+        "fmt"
+        "net/url"
+        "os"
+        "time"
+
+        // Регистрирует драйвер "pgx" для database/sql.
+        _ "github.com/jackc/pgx/v5/stdlib"
+
+        "s7-go-course-final/services/ledger/internal/domain"
+)
+
+// Параметры пула соединений и проверки доступности БД.
+const (
+        maxOpenConns    = 10
+        maxIdleConns    = 5
+        connMaxLifetime = 30 * time.Minute
+        pingTimeout     = 5 * time.Second
+)
+
+// Config — параметры подключения к PostgreSQL.
+type Config struct {
+        Host     string
+        Port     string
+        User     string
+        Password string
+        Name     string
+        SSLMode  string
+}
+
+// ConfigFromEnv собирает конфигурацию из переменных окружения DB_*.
+func ConfigFromEnv() Config {
+        <span class="cov0" title="0">return Config{
+                Host:     getenv("DB_HOST", "localhost"),
+                Port:     getenv("DB_PORT", "5432"),
+                User:     getenv("DB_USER", "postgres"),
+                Password: getenv("DB_PASS", "postgres"),
+                Name:     getenv("DB_NAME", "s7ledger"),
+                SSLMode:  getenv("DB_SSLMODE", "disable"),
+</span>        }
+}
+
+// DSN возвращает строку подключения к PostgreSQL.
+func (c Config) DSN() string {
+        <span class="cov0" title="0">u := url.URL{
+                Scheme: "postgres",
+                User:   url.UserPassword(c.User, c.Password),
+                Host:   c.Host + ":" + c.Port,
+                Path:   "/" + c.Name,
+</span>        }
+        <span class="cov0" title="0">q := u.Query()
+        q.Set("sslmode", c.SSLMode)
+        u.RawQuery = q.Encode()
+        return u.String()
+</span>}
+
+// DSNFromEnv возвращает DATABASE_URL, если она задана, иначе собирает DSN
+// из переменных DB_*.
+func DSNFromEnv() string {
+        <span class="cov0" title="0">if dsn := os.Getenv("DATABASE_URL"); dsn != "" </span>{
+                <span class="cov0" title="0">return dsn
+</span>        }
+        <span class="cov0" title="0">return ConfigFromEnv().DSN()</span>
+}
+
+// Open открывает пул соединений с PostgreSQL, настраивает его и проверяет
+// доступность БД через PingContext.
+func Open(ctx context.Context) (*sql.DB, error) {
+        <span class="cov0" title="0">dsn := DSNFromEnv()
+</span>
+        <span class="cov0" title="0">database, err := sql.Open("pgx", dsn)
+        if err != nil </span>{
+                <span class="cov0" title="0">return nil, fmt.Errorf("failed to open database: %w", err)
+</span>        }
+
+        <span class="cov0" title="0">database.SetMaxOpenConns(maxOpenConns)
+        database.SetMaxIdleConns(maxIdleConns)
+        database.SetConnMaxLifetime(connMaxLifetime)
+</span>
+        <span class="cov0" title="0">pingCtx, cancel := context.WithTimeout(ctx, pingTimeout)
+        defer cancel()
+</span>
+        <span class="cov0" title="0">if err := database.PingContext(pingCtx); err != nil </span>{
+                <span class="cov0" title="0">_ = database.Close()
+                return nil, fmt.Errorf("failed to ping PostgreSQL: %w", err)
+</span>        }
+
+        <span class="cov0" title="0">return database, nil</span>
+}
+
+// Repository — хранилище транзакций и бюджетов в PostgreSQL.
+type Repository struct {
+        db *sql.DB
+}
+
+// New создаёт репозиторий поверх готового пула соединений.
+func New(db *sql.DB) *Repository {
+        <span class="cov0" title="0">return &amp;Repository{db: db}
+</span>}
+
+// DB возвращает нижележащий пул соединений.
+func (r *Repository) DB() *sql.DB {
+        <span class="cov0" title="0">return r.db
+</span>}
+
+// Close закрывает пул соединений.
+func (r *Repository) Close() error {
+        <span class="cov0" title="0">if r.db == nil </span>{
+                <span class="cov0" title="0">return nil
+</span>        }
+        <span class="cov0" title="0">return r.db.Close()</span>
+}
+
+// SetBudget добавляет или обновляет бюджет (UPSERT по категории).
+func (r *Repository) SetBudget(ctx context.Context, b domain.Budget) error {
+        <span class="cov0" title="0">const query = `INSERT INTO budgets(category, limit_amount)
+VALUES($1, $2)
+ON CONFLICT(category) DO UPDATE SET limit_amount = EXCLUDED.limit_amount`
+        if _, err := r.db.ExecContext(ctx, query, b.Category, b.Limit); err != nil </span>{
+                <span class="cov0" title="0">return fmt.Errorf("failed to set budget for %q: %w", b.Category, err)
+</span>        }
+        <span class="cov0" title="0">return nil</span>
+}
+
+// ListBudgets возвращает все бюджеты, отсортированные по категории.
+// Пустой результат — не-nil срез.
+func (r *Repository) ListBudgets(ctx context.Context) ([]domain.Budget, error) {
+        <span class="cov0" title="0">const query = `SELECT category, limit_amount FROM budgets ORDER BY category`
+        rows, err := r.db.QueryContext(ctx, query)
+        if err != nil </span>{
+                <span class="cov0" title="0">return nil, fmt.Errorf("failed to list budgets: %w", err)
+</span>        }
+        <span class="cov0" title="0">defer rows.Close()
+</span>
+        <span class="cov0" title="0">result := make([]domain.Budget, 0)
+        for rows.Next() </span>{
+                <span class="cov0" title="0">var b domain.Budget
+                if err := rows.Scan(&amp;b.Category, &amp;b.Limit); err != nil </span>{
+                        <span class="cov0" title="0">return nil, fmt.Errorf("failed to scan budget: %w", err)
+</span>                }
+                <span class="cov0" title="0">result = append(result, b)</span>
+        }
+        <span class="cov0" title="0">if err := rows.Err(); err != nil </span>{
+                <span class="cov0" title="0">return nil, fmt.Errorf("failed to iterate budgets: %w", err)
+</span>        }
+        <span class="cov0" title="0">return result, nil</span>
+}
+
+// AddTransaction атомарно проверяет лимит бюджета и вставляет транзакцию.
+//
+// Если по категории задан бюджет и spent + amount &gt; limit, возвращается
+// доменная ошибка ErrBudgetExceeded. Проверка и вставка выполняются в одной
+// транзакции с блокировкой строки бюджета (SELECT ... FOR UPDATE).
+func (r *Repository) AddTransaction(ctx context.Context, tx domain.Transaction) (domain.Transaction, error) {
+        <span class="cov0" title="0">dbtx, err := r.db.BeginTx(ctx, nil)
+        if err != nil </span>{
+                <span class="cov0" title="0">return domain.Transaction{}, fmt.Errorf("failed to begin transaction: %w", err)
+</span>        }
+        <span class="cov0" title="0">defer func() </span>{ <span class="cov0" title="0">_ = dbtx.Rollback() }</span>()
+
+        <span class="cov0" title="0">var limit float64
+        err = dbtx.QueryRowContext(ctx,
+                `SELECT limit_amount FROM budgets WHERE category = $1 FOR UPDATE`, tx.Category).Scan(&amp;limit)
+        switch </span>{
+        case errors.Is(err, sql.ErrNoRows):<span class="cov0" title="0"></span>
+                // Бюджет не задан — добавление разрешено.
+        case err != nil:
+                <span class="cov0" title="0">return domain.Transaction{}, fmt.Errorf("failed to check budget: %w", err)</span>
+        default:
+                <span class="cov0" title="0">var spent float64
+                const spentQuery = `SELECT COALESCE(SUM(amount), 0) FROM expenses WHERE category = $1`
+                if err := dbtx.QueryRowContext(ctx, spentQuery, tx.Category).Scan(&amp;spent); err != nil </span>{
+                        <span class="cov0" title="0">return domain.Transaction{}, fmt.Errorf("failed to calculate spent: %w", err)
+</span>                }
+                <span class="cov0" title="0">if spent+tx.Amount &gt; limit </span>{
+                        <span class="cov0" title="0">return domain.Transaction{}, domain.NewBudgetExceeded(tx.Category, limit, spent, tx.Amount)
+</span>                }
+        }
+
+        <span class="cov0" title="0">date := domain.DateOnly(tx.Date)
+        const insert = `INSERT INTO expenses(amount, category, description, date)
+VALUES($1, $2, $3, $4)
+RETURNING id`
+        var id int64
+        if err := dbtx.QueryRowContext(ctx, insert, tx.Amount, tx.Category, tx.Description, date).Scan(&amp;id); err != nil </span>{
+                <span class="cov0" title="0">return domain.Transaction{}, fmt.Errorf("failed to add transaction: %w", err)
+</span>        }
+
+        <span class="cov0" title="0">if err := dbtx.Commit(); err != nil </span>{
+                <span class="cov0" title="0">return domain.Transaction{}, fmt.Errorf("failed to commit transaction: %w", err)
+</span>        }
+
+        <span class="cov0" title="0">tx.ID = id
+        tx.Date = date
+        return tx, nil</span>
+}
+
+// ListTransactions возвращает все транзакции (по дате и ID по убыванию).
+// Пустой результат — не-nil срез.
+func (r *Repository) ListTransactions(ctx context.Context) ([]domain.Transaction, error) {
+        <span class="cov0" title="0">const query = `SELECT id, amount, category, COALESCE(description, ''), date
+FROM expenses
+ORDER BY date DESC, id DESC`
+        rows, err := r.db.QueryContext(ctx, query)
+        if err != nil </span>{
+                <span class="cov0" title="0">return nil, fmt.Errorf("failed to list transactions: %w", err)
+</span>        }
+        <span class="cov0" title="0">defer rows.Close()
+</span>
+        <span class="cov0" title="0">result := make([]domain.Transaction, 0)
+        for rows.Next() </span>{
+                <span class="cov0" title="0">var tx domain.Transaction
+                if err := rows.Scan(&amp;tx.ID, &amp;tx.Amount, &amp;tx.Category, &amp;tx.Description, &amp;tx.Date); err != nil </span>{
+                        <span class="cov0" title="0">return nil, fmt.Errorf("failed to scan transaction: %w", err)
+</span>                }
+                <span class="cov0" title="0">result = append(result, tx)</span>
+        }
+        <span class="cov0" title="0">if err := rows.Err(); err != nil </span>{
+                <span class="cov0" title="0">return nil, fmt.Errorf("failed to iterate transactions: %w", err)
+</span>        }
+        <span class="cov0" title="0">return result, nil</span>
+}
+
+// SumByCategory возвращает суммарные расходы по категории.
+func (r *Repository) SumByCategory(ctx context.Context, category string) (float64, error) {
+        <span class="cov0" title="0">var spent float64
+        const query = `SELECT COALESCE(SUM(amount), 0) FROM expenses WHERE category = $1`
+        if err := r.db.QueryRowContext(ctx, query, category).Scan(&amp;spent); err != nil </span>{
+                <span class="cov0" title="0">return 0, fmt.Errorf("failed to calculate spent for %q: %w", category, err)
+</span>        }
+        <span class="cov0" title="0">return spent, nil</span>
+}
+
+// CategoryTotals агрегирует расходы по категориям за интервал [from, to].
+func (r *Repository) CategoryTotals(ctx context.Context, from, to time.Time) ([]domain.ReportCategory, error) {
+        <span class="cov0" title="0">const query = `SELECT category, COALESCE(SUM(amount), 0)
+FROM expenses
+WHERE date &gt;= $1 AND date &lt;= $2
+GROUP BY category
+ORDER BY category`
+        rows, err := r.db.QueryContext(ctx, query, from, to)
+        if err != nil </span>{
+                <span class="cov0" title="0">return nil, fmt.Errorf("failed to build report summary: %w", err)
+</span>        }
+        <span class="cov0" title="0">defer rows.Close()
+</span>
+        <span class="cov0" title="0">result := make([]domain.ReportCategory, 0)
+        for rows.Next() </span>{
+                <span class="cov0" title="0">var item domain.ReportCategory
+                if err := rows.Scan(&amp;item.Category, &amp;item.Total); err != nil </span>{
+                        <span class="cov0" title="0">return nil, fmt.Errorf("failed to scan report row: %w", err)
+</span>                }
+                <span class="cov0" title="0">result = append(result, item)</span>
+        }
+        <span class="cov0" title="0">if err := rows.Err(); err != nil </span>{
+                <span class="cov0" title="0">return nil, fmt.Errorf("failed to iterate report rows: %w", err)
+</span>        }
+        <span class="cov0" title="0">return result, nil</span>
+}
+
+// Reset полностью очищает таблицы (используется в интеграционных тестах).
+func (r *Repository) Reset(ctx context.Context) error {
+        <span class="cov0" title="0">if _, err := r.db.ExecContext(ctx, `TRUNCATE TABLE expenses, budgets RESTART IDENTITY`); err != nil </span>{
+                <span class="cov0" title="0">return fmt.Errorf("failed to reset database: %w", err)
+</span>        }
+        <span class="cov0" title="0">return nil</span>
+}
+
+// getenv возвращает значение переменной окружения или значение по умолчанию.
+func getenv(key, fallback string) string {
+        <span class="cov0" title="0">if v := os.Getenv(key); v != "" </span>{
+                <span class="cov0" title="0">return v
+</span>        }
+        <span class="cov0" title="0">return fallback</span>
+}
+</pre>
+		
+		<pre class="file" id="file16" style="display: none">package grpc
+
+import (
+        ledgerv1 "s7-go-course-final/gen/ledger/v1"
+        "s7-go-course-final/services/ledger/internal/domain"
+        "s7-go-course-final/services/ledger/internal/usecase"
+)
+
+// budgetFromProto конвертирует protobuf-бюджет в доменную модель.
+func budgetFromProto(b *ledgerv1.Budget) domain.Budget {
+        <span class="cov7" title="11">return domain.Budget{
+                Category: b.GetCategory(),
+                Limit:    b.GetLimit(),
+                Period:   b.GetPeriod(),
+</span>        }
+}
+
+// budgetToProto конвертирует доменный бюджет в protobuf.
+func budgetToProto(b domain.Budget) *ledgerv1.Budget {
+        <span class="cov7" title="10">return &amp;ledgerv1.Budget{
+                Category: b.Category,
+                Limit:    b.Limit,
+                Period:   b.Period,
+</span>        }
+}
+
+// transactionFromProto конвертирует protobuf-транзакцию в доменную модель.
+func transactionFromProto(tx *ledgerv1.TransactionInput) (domain.Transaction, error) {
+        <span class="cov10" title="29">date, err := domain.ParseDate(tx.GetDate())
+        if err != nil </span>{
+                <span class="cov3" title="3">return domain.Transaction{}, err
+</span>        }
+        <span class="cov9" title="26">return domain.Transaction{
+                Amount:      tx.GetAmount(),
+                Category:    tx.GetCategory(),
+                Description: tx.GetDescription(),
+                Date:        date,
+        }, nil</span>
+}
+
+// transactionToProto конвертирует доменную транзакцию в protobuf.
+func transactionToProto(tx domain.Transaction) *ledgerv1.Transaction {
+        <span class="cov9" title="21">return &amp;ledgerv1.Transaction{
+                Id:          tx.ID,
+                Amount:      tx.Amount,
+                Category:    tx.Category,
+                Description: tx.Description,
+                Date:        tx.Date.Format("2006-01-02"),
+</span>        }
+}
+
+// categoryTotalToProto конвертирует агрегат категории в protobuf.
+func categoryTotalToProto(item domain.ReportCategory) *ledgerv1.CategoryTotal {
+        <span class="cov6" title="7">return &amp;ledgerv1.CategoryTotal{
+                Category:           item.Category,
+                Total:              item.Total,
+                Limit:              item.Limit,
+                BudgetUsagePercent: item.BudgetUsagePercent,
+                OverBudget:         item.OverBudget,
+</span>        }
+}
+
+// importResultToProto конвертирует результат импорта в protobuf.
+func importResultToProto(result usecase.ImportResult) *ledgerv1.ImportTransactionsResponse {
+        <span class="cov4" title="4">imported := make([]*ledgerv1.Transaction, 0, len(result.Imported))
+        for _, tx := range result.Imported </span>{
+                <span class="cov6" title="8">imported = append(imported, transactionToProto(tx))
+</span>        }
+
+        <span class="cov4" title="4">errs := make([]*ledgerv1.ImportError, 0, len(result.Errors))
+        for _, item := range result.Errors </span>{
+                <span class="cov3" title="3">errs = append(errs, &amp;ledgerv1.ImportError{
+                        Index:   int32(item.Index),
+                        Message: item.Message,
+                })
+</span>        }
+
+        <span class="cov4" title="4">return &amp;ledgerv1.ImportTransactionsResponse{
+                Imported:      imported,
+                Errors:        errs,
+                ImportedCount: int32(len(imported)),
+                FailedCount:   int32(len(errs)),
+</span>        }
+}
+</pre>
+		
+		<pre class="file" id="file17" style="display: none">// Package grpc реализует gRPC-сервер сервиса Ledger: маппинг запросов/ответов
+// между protobuf и доменными моделями, а также преобразование доменных ошибок
+// в канонические gRPC status codes.
+package grpc
+
+import (
+        "context"
+        "errors"
+        "log"
+        "sort"
+
+        "google.golang.org/grpc/codes"
+        "google.golang.org/grpc/status"
+
+        ledgerv1 "s7-go-course-final/gen/ledger/v1"
+        "s7-go-course-final/services/ledger/internal/domain"
+        "s7-go-course-final/services/ledger/internal/usecase"
+)
+
+// Server реализует ledgerv1.LedgerServer поверх бизнес-логики usecase.
+type Server struct {
+        ledgerv1.UnimplementedLedgerServer
+        service *usecase.Service
+}
+
+// NewServer создаёт gRPC-сервер Ledger.
+func NewServer(service *usecase.Service) *Server {
+        <span class="cov9" title="19">return &amp;Server{service: service}
+</span>}
+
+// SetBudget создаёт или обновляет бюджет.
+func (s *Server) SetBudget(ctx context.Context, req *ledgerv1.SetBudgetRequest) (*ledgerv1.SetBudgetResponse, error) {
+        <span class="cov8" title="11">if req.GetBudget() == nil </span>{
+                <span class="cov0" title="0">return nil, status.Error(codes.InvalidArgument, "budget is required")
+</span>        }
+
+        <span class="cov8" title="11">budget, err := s.service.SetBudget(ctx, budgetFromProto(req.GetBudget()))
+        if err != nil </span>{
+                <span class="cov4" title="3">return nil, MapError(err)
+</span>        }
+        <span class="cov7" title="8">return &amp;ledgerv1.SetBudgetResponse{Budget: budgetToProto(budget)}, nil</span>
+}
+
+// ListBudgets возвращает все бюджеты.
+func (s *Server) ListBudgets(ctx context.Context, _ *ledgerv1.ListBudgetsRequest) (*ledgerv1.ListBudgetsResponse, error) {
+        <span class="cov5" title="4">budgets, err := s.service.ListBudgets(ctx)
+        if err != nil </span>{
+                <span class="cov0" title="0">return nil, MapError(err)
+</span>        }
+
+        <span class="cov5" title="4">result := make([]*ledgerv1.Budget, 0, len(budgets))
+        for _, b := range budgets </span>{
+                <span class="cov3" title="2">result = append(result, budgetToProto(b))
+</span>        }
+        <span class="cov5" title="4">return &amp;ledgerv1.ListBudgetsResponse{Budgets: result}, nil</span>
+}
+
+// AddTransaction добавляет транзакцию.
+func (s *Server) AddTransaction(ctx context.Context, req *ledgerv1.AddTransactionRequest) (*ledgerv1.AddTransactionResponse, error) {
+        <span class="cov10" title="21">if req.GetTransaction() == nil </span>{
+                <span class="cov0" title="0">return nil, status.Error(codes.InvalidArgument, "transaction is required")
+</span>        }
+
+        <span class="cov10" title="21">tx, err := transactionFromProto(req.GetTransaction())
+        if err != nil </span>{
+                <span class="cov3" title="2">return nil, MapError(err)
+</span>        }
+        <span class="cov9" title="19">saved, err := s.service.AddTransaction(ctx, tx)
+        if err != nil </span>{
+                <span class="cov6" title="6">return nil, MapError(err)
+</span>        }
+        <span class="cov8" title="13">return &amp;ledgerv1.AddTransactionResponse{Transaction: transactionToProto(saved)}, nil</span>
+}
+
+// ListTransactions возвращает все транзакции.
+func (s *Server) ListTransactions(ctx context.Context, _ *ledgerv1.ListTransactionsRequest) (*ledgerv1.ListTransactionsResponse, error) {
+        <span class="cov1" title="1">txs, err := s.service.ListTransactions(ctx)
+        if err != nil </span>{
+                <span class="cov0" title="0">return nil, MapError(err)
+</span>        }
+
+        <span class="cov1" title="1">result := make([]*ledgerv1.Transaction, 0, len(txs))
+        for _, tx := range txs </span>{
+                <span class="cov0" title="0">result = append(result, transactionToProto(tx))
+</span>        }
+        <span class="cov1" title="1">return &amp;ledgerv1.ListTransactionsResponse{Transactions: result}, nil</span>
+}
+
+// GetReportSummary строит сводный отчёт за интервал.
+func (s *Server) GetReportSummary(ctx context.Context, req *ledgerv1.GetReportSummaryRequest) (*ledgerv1.GetReportSummaryResponse, error) {
+        <span class="cov6" title="6">from, err := domain.ParseDate(req.GetFrom())
+        if err != nil || from.IsZero() </span>{
+                <span class="cov0" title="0">return nil, status.Error(codes.InvalidArgument, "некорректный параметр from")
+</span>        }
+        <span class="cov6" title="6">to, err := domain.ParseDate(req.GetTo())
+        if err != nil || to.IsZero() </span>{
+                <span class="cov0" title="0">return nil, status.Error(codes.InvalidArgument, "некорректный параметр to")
+</span>        }
+        <span class="cov6" title="6">if to.Before(from) </span>{
+                <span class="cov1" title="1">return nil, status.Error(codes.InvalidArgument, "некорректный интервал: from позже to")
+</span>        }
+
+        <span class="cov5" title="5">summary, err := s.service.GetReportSummary(ctx, from, to)
+        if err != nil </span>{
+                <span class="cov0" title="0">return nil, MapError(err)
+</span>        }
+
+        <span class="cov5" title="5">items := make([]*ledgerv1.CategoryTotal, 0, len(summary.ByCategory))
+        for _, item := range summary.ByCategory </span>{
+                <span class="cov6" title="7">items = append(items, categoryTotalToProto(item))
+</span>        }
+        <span class="cov5" title="5">return &amp;ledgerv1.GetReportSummaryResponse{
+                From:               summary.From,
+                To:                 summary.To,
+                Total:              summary.Total,
+                TotalLimit:         summary.TotalLimit,
+                BudgetUsagePercent: summary.BudgetUsagePercent,
+                ByCategory:         items,
+        }, nil</span>
+}
+
+// BulkAddTransactions добавляет пачку транзакций конкурентно (worker pool).
+//
+// Ошибки разбора даты не прерывают запрос: элемент попадает в errors, а
+// остальные обрабатываются. Индексы ошибок всегда соответствуют исходному
+// порядку элементов запроса (нумерация с 1).
+func (s *Server) BulkAddTransactions(ctx context.Context, req *ledgerv1.BulkAddTransactionsRequest) (*ledgerv1.ImportTransactionsResponse, error) {
+        <span class="cov3" title="2">inputs := req.GetTransactions()
+        txs := make([]domain.Transaction, 0, len(inputs))
+</span>        // origIndex[i] — исходный (нулевой) индекс i-го валидного элемента.
+        <span class="cov3" title="2">origIndex := make([]int, 0, len(inputs))
+        parseErrors := make([]usecase.ImportError, 0)
+</span>
+        <span class="cov3" title="2">for i, input := range inputs </span>{
+                <span class="cov7" title="8">tx, err := transactionFromProto(input)
+                if err != nil </span>{
+                        <span class="cov1" title="1">parseErrors = append(parseErrors, usecase.ImportError{Index: i + 1, Message: err.Error()})
+                        continue</span>
+                }
+                <span class="cov6" title="7">txs = append(txs, tx)
+                origIndex = append(origIndex, i)</span>
+        }
+
+        <span class="cov3" title="2">result, err := s.service.BulkAddTransactions(ctx, txs, int(req.GetWorkers()))
+        if err != nil </span>{
+                <span class="cov0" title="0">return nil, MapError(err)
+</span>        }
+
+        // Пересчитываем индексы ошибок в исходную нумерацию запроса.
+        <span class="cov3" title="2">for i := range result.Errors </span>{
+                <span class="cov3" title="2">idx := result.Errors[i].Index - 1
+                if idx &gt;= 0 &amp;&amp; idx &lt; len(origIndex) </span>{
+                        <span class="cov3" title="2">result.Errors[i].Index = origIndex[idx] + 1
+</span>                }
+        }
+        <span class="cov3" title="2">result.Errors = append(result.Errors, parseErrors...)
+        sort.Slice(result.Errors, func(i, j int) bool </span>{ <span class="cov1" title="1">return result.Errors[i].Index &lt; result.Errors[j].Index }</span>)
+
+        <span class="cov3" title="2">return importResultToProto(result), nil</span>
+}
+
+// ImportTransactions добавляет несколько транзакций за один вызов.
+func (s *Server) ImportTransactions(ctx context.Context, req *ledgerv1.ImportTransactionsRequest) (*ledgerv1.ImportTransactionsResponse, error) {
+        <span class="cov0" title="0">txs := make([]domain.Transaction, 0, len(req.GetTransactions()))
+        for _, input := range req.GetTransactions() </span>{
+                <span class="cov0" title="0">tx, err := transactionFromProto(input)
+                if err != nil </span>{
+                        <span class="cov0" title="0">return nil, MapError(err)
+</span>                }
+                <span class="cov0" title="0">txs = append(txs, tx)</span>
+        }
+
+        <span class="cov0" title="0">result, err := s.service.ImportTransactions(ctx, txs)
+        if err != nil </span>{
+                <span class="cov0" title="0">return nil, MapError(err)
+</span>        }
+        <span class="cov0" title="0">return importResultToProto(result), nil</span>
+}
+
+// ImportTransactionsCSV импортирует транзакции из CSV.
+func (s *Server) ImportTransactionsCSV(ctx context.Context, req *ledgerv1.ImportTransactionsCSVRequest) (*ledgerv1.ImportTransactionsResponse, error) {
+        <span class="cov3" title="2">result, err := s.service.ImportTransactionsCSV(ctx, req.GetData())
+        if err != nil </span>{
+                <span class="cov0" title="0">return nil, MapError(err)
+</span>        }
+        <span class="cov3" title="2">return importResultToProto(result), nil</span>
+}
+
+// ExportTransactionsCSV выгружает транзакции в CSV.
+func (s *Server) ExportTransactionsCSV(ctx context.Context, _ *ledgerv1.ExportTransactionsCSVRequest) (*ledgerv1.ExportTransactionsCSVResponse, error) {
+        <span class="cov4" title="3">data, err := s.service.ExportTransactionsCSV(ctx)
+        if err != nil </span>{
+                <span class="cov0" title="0">return nil, MapError(err)
+</span>        }
+        <span class="cov4" title="3">return &amp;ledgerv1.ExportTransactionsCSVResponse{Data: data}, nil</span>
+}
+
+// MapError преобразует доменную ошибку в канонический gRPC status code:
+//   - ошибки валидации -&gt; InvalidArgument;
+//   - превышение бюджета -&gt; FailedPrecondition;
+//   - прочие ошибки (БД и т.п.) -&gt; Internal.
+func MapError(err error) error {
+        <span class="cov9" title="16">switch </span>{
+        case err == nil:
+                <span class="cov1" title="1">return nil</span>
+        case errors.Is(err, domain.ErrBudgetExceeded):
+                <span class="cov5" title="4">return status.Error(codes.FailedPrecondition, domain.ErrBudgetExceeded.Error())</span>
+        case errors.Is(err, domain.ErrInvalidAmount),
+                errors.Is(err, domain.ErrEmptyCategory),
+                errors.Is(err, domain.ErrInvalidLimit),
+                errors.Is(err, domain.ErrInvalidDate),
+                errors.Is(err, domain.ErrInvalidDateRange):
+                <span class="cov7" title="10">return status.Error(codes.InvalidArgument, err.Error())</span>
+        default:
+                <span class="cov1" title="1">log.Printf("ledger internal error: %v", err)
+                return status.Error(codes.Internal, "internal server error")</span>
+        }
+}
+</pre>
+		
+		<pre class="file" id="file18" style="display: none">package usecase
+
+import (
+        "context"
+        "log"
+        "sync"
+
+        "s7-go-course-final/services/ledger/internal/domain"
+)
+
+// Параметры конкурентного массового добавления транзакций.
+const (
+        // defaultBulkWorkers — число воркеров, если клиент не задал его явно.
+        defaultBulkWorkers = 4
+        // maxBulkWorkers — верхняя граница пула, чтобы пачка не открывала слишком
+        // много одновременных соединений к PostgreSQL.
+        maxBulkWorkers = 16
+)
+
+// BulkAddTransactions добавляет пачку транзакций конкурентно.
+//
+// Алгоритм — классический worker pool на каналах:
+//   - задачи складываются в буферизованный канал jobs (по одной на транзакцию),
+//     поэтому продюсер не блокируется и порядок входных элементов сохраняется;
+//   - фиксированный пул горутин читает задачи и вызывает AddTransaction;
+//   - результаты складываются в канал results по индексу, что позволяет собрать
+//     ответ в исходном порядке независимо от того, какой воркер завершился первым;
+//   - отмена контекста (например, клиент закрыл соединение) прерывает обработку:
+//     воркеры пропускают оставшиеся задачи, не создавая лишних записей.
+//
+// Ограничение параллелизма (workers) защищает и БД, и сам сервис от
+// неконтролируемого роста числа соединений. Возвращаемая ошибка всегда nil:
+// неудачи по отдельным элементам попадают в ImportResult.Errors с индексом
+// элемента (нумерация с 1), как и в последовательном импорте.
+func (s *Service) BulkAddTransactions(ctx context.Context, txs []domain.Transaction, workers int) (ImportResult, error) {
+        <span class="cov4" title="10">result := ImportResult{
+                Imported: make([]domain.Transaction, 0, len(txs)),
+                Errors:   make([]ImportError, 0),
+</span>        }
+        <span class="cov4" title="10">if len(txs) == 0 </span>{
+                <span class="cov1" title="1">return result, nil
+</span>        }
+
+        <span class="cov4" title="9">workers = normalizeBulkWorkers(workers, len(txs))
+</span>
+        <span class="cov4" title="9">type job struct {
+                index int
+                tx    domain.Transaction
+</span>        }
+        <span class="cov4" title="9">type outcome struct {
+                index int
+                tx    domain.Transaction
+                err   error
+</span>        }
+
+        <span class="cov4" title="9">jobs := make(chan job, len(txs))
+        for i, tx := range txs </span>{
+                <span class="cov10" title="224">jobs &lt;- job{index: i, tx: tx}
+</span>        }
+        <span class="cov4" title="9">close(jobs)
+</span>
+        <span class="cov4" title="9">results := make(chan outcome, len(txs))
+</span>
+        <span class="cov4" title="9">var wg sync.WaitGroup
+        wg.Add(workers)
+        for w := 0; w &lt; workers; w++ </span>{
+                <span class="cov7" title="37">go func() </span>{
+                        <span class="cov7" title="37">defer wg.Done()
+                        for j := range jobs </span>{
+                                <span class="cov10" title="224">if err := ctx.Err(); err != nil </span>{
+                                        <span class="cov3" title="5">results &lt;- outcome{index: j.index, err: err}
+                                        continue</span>
+                                }
+                                <span class="cov9" title="219">saved, err := s.addTransaction(ctx, j.tx)
+                                results &lt;- outcome{index: j.index, tx: saved, err: err}</span>
+                        }
+                }()
+        }
+
+        <span class="cov4" title="9">wg.Wait()
+        close(results)
+</span>
+        // Раскладываем результаты по индексам, чтобы ответ шёл в порядке входа.
+        <span class="cov4" title="9">outcomes := make([]outcome, len(txs))
+        for o := range results </span>{
+                <span class="cov10" title="224">outcomes[o.index] = o
+</span>        }
+
+        <span class="cov4" title="9">for _, o := range outcomes </span>{
+                <span class="cov10" title="224">if o.err != nil </span>{
+                        <span class="cov5" title="13">result.Errors = append(result.Errors, ImportError{Index: o.index + 1, Message: o.err.Error()})
+                        continue</span>
+                }
+                <span class="cov9" title="211">result.Imported = append(result.Imported, o.tx)</span>
+        }
+
+        <span class="cov4" title="9">if err := ctx.Err(); err != nil </span>{
+                <span class="cov1" title="1">log.Printf("bulk import interrupted: processed %d of %d, %v",
+                        len(result.Imported)+len(result.Errors), len(txs), err)
+</span>        }
+
+        <span class="cov4" title="9">s.invalidateReports(ctx)
+        return result, nil</span>
+}
+
+// normalizeBulkWorkers приводит число воркеров к допустимому диапазону:
+// по умолчанию defaultBulkWorkers, не меньше 1, не больше maxBulkWorkers и не
+// больше числа задач.
+func normalizeBulkWorkers(workers, tasks int) int {
+        <span class="cov4" title="9">if workers &lt;= 0 </span>{
+                <span class="cov0" title="0">workers = defaultBulkWorkers
+</span>        }
+        <span class="cov4" title="9">if workers &gt; maxBulkWorkers </span>{
+                <span class="cov0" title="0">workers = maxBulkWorkers
+</span>        }
+        <span class="cov4" title="9">if workers &gt; tasks </span>{
+                <span class="cov1" title="1">workers = tasks
+</span>        }
+        <span class="cov4" title="9">return workers</span>
+}
+</pre>
+		
+		<pre class="file" id="file19" style="display: none">package usecase
+
+import (
+        "bytes"
+        "context"
+        "encoding/csv"
+        "fmt"
+        "io"
+        "strconv"
+        "strings"
+        "time"
+
+        "s7-go-course-final/services/ledger/internal/domain"
+)
+
+// CSVHeader — заголовок CSV-файла импорта/экспорта.
+var CSVHeader = []string{"date", "category", "amount", "description"}
+
+// ExportTransactionsCSV выгружает все транзакции в CSV.
+//
+// Формат: date,category,amount,description. Даты — YYYY-MM-DD.
+func (s *Service) ExportTransactionsCSV(ctx context.Context) ([]byte, error) {
+        <span class="cov7" title="4">txs, err := s.ListTransactions(ctx)
+        if err != nil </span>{
+                <span class="cov0" title="0">return nil, err
+</span>        }
+
+        <span class="cov7" title="4">buf := new(bytes.Buffer)
+        writer := csv.NewWriter(buf)
+        if err := writer.Write(CSVHeader); err != nil </span>{
+                <span class="cov0" title="0">return nil, fmt.Errorf("failed to write CSV header: %w", err)
+</span>        }
+        <span class="cov7" title="4">for _, tx := range txs </span>{
+                <span class="cov9" title="5">row := []string{
+                        tx.Date.Format(time.DateOnly),
+                        tx.Category,
+                        strconv.FormatFloat(tx.Amount, 'f', 2, 64),
+                        tx.Description,
+</span>                }
+                <span class="cov9" title="5">if err := writer.Write(row); err != nil </span>{
+                        <span class="cov0" title="0">return nil, fmt.Errorf("failed to write CSV row: %w", err)
+</span>                }
+        }
+        <span class="cov7" title="4">writer.Flush()
+        if err := writer.Error(); err != nil </span>{
+                <span class="cov0" title="0">return nil, fmt.Errorf("failed to flush CSV: %w", err)
+</span>        }
+        <span class="cov7" title="4">return buf.Bytes(), nil</span>
+}
+
+// ImportTransactionsCSV импортирует транзакции из CSV-потока.
+//
+// Ожидаемый формат: date,category,amount,description. Заголовок необязателен.
+// Строки с ошибками не прерывают импорт, а попадают в ImportResult.Errors
+// (index — номер строки данных, начиная с 1).
+func (s *Service) ImportTransactionsCSV(ctx context.Context, data []byte) (ImportResult, error) {
+        <span class="cov6" title="3">reader := csv.NewReader(bytes.NewReader(data))
+        reader.FieldsPerRecord = -1
+        reader.TrimLeadingSpace = true
+</span>
+        <span class="cov6" title="3">records, err := reader.ReadAll()
+        if err != nil </span>{
+                <span class="cov0" title="0">return ImportResult{}, fmt.Errorf("failed to read CSV: %w", err)
+</span>        }
+
+        <span class="cov6" title="3">result := ImportResult{
+                Imported: make([]domain.Transaction, 0, len(records)),
+                Errors:   make([]ImportError, 0),
+</span>        }
+
+        <span class="cov6" title="3">start := 0
+        if len(records) &gt; 0 &amp;&amp; isCSVHeader(records[0]) </span>{
+                <span class="cov6" title="3">start = 1
+</span>        }
+
+        <span class="cov6" title="3">for i := start; i &lt; len(records); i++ </span>{
+                <span class="cov10" title="6">lineNo := i - start + 1
+                tx, err := parseCSVRecord(records[i])
+                if err != nil </span>{
+                        <span class="cov1" title="1">result.Errors = append(result.Errors, ImportError{Index: lineNo, Message: err.Error()})
+                        continue</span>
+                }
+
+                <span class="cov9" title="5">saved, err := s.addTransaction(ctx, tx)
+                if err != nil </span>{
+                        <span class="cov0" title="0">result.Errors = append(result.Errors, ImportError{Index: lineNo, Message: err.Error()})
+                        continue</span>
+                }
+                <span class="cov9" title="5">result.Imported = append(result.Imported, saved)</span>
+        }
+
+        <span class="cov6" title="3">s.invalidateReports(ctx)
+        return result, nil</span>
+}
+
+// isCSVHeader проверяет, является ли запись заголовком.
+func isCSVHeader(record []string) bool {
+        <span class="cov6" title="3">if len(record) == 0 </span>{
+                <span class="cov0" title="0">return false
+</span>        }
+        <span class="cov6" title="3">value := strings.ToLower(strings.TrimSpace(record[0]))
+        return value == "date" || value == "дата"</span>
+}
+
+// parseCSVRecord разбирает одну строку CSV в доменную транзакцию.
+func parseCSVRecord(record []string) (domain.Transaction, error) {
+        <span class="cov10" title="6">if len(record) &lt; 3 </span>{
+                <span class="cov0" title="0">return domain.Transaction{}, fmt.Errorf("недостаточно полей: ожидается date,category,amount[,description]")
+</span>        }
+
+        <span class="cov10" title="6">date, err := domain.ParseDate(record[0])
+        if err != nil </span>{
+                <span class="cov0" title="0">return domain.Transaction{}, err
+</span>        }
+
+        <span class="cov10" title="6">amount, err := strconv.ParseFloat(strings.TrimSpace(record[2]), 64)
+        if err != nil </span>{
+                <span class="cov1" title="1">return domain.Transaction{}, fmt.Errorf("некорректная сумма: %q", record[2])
+</span>        }
+
+        <span class="cov9" title="5">tx := domain.Transaction{
+                Date:     date,
+                Category: record[1],
+                Amount:   amount,
+</span>        }
+        <span class="cov9" title="5">if len(record) &gt; 3 </span>{
+                <span class="cov9" title="5">tx.Description = record[3]
+</span>        }
+        <span class="cov9" title="5">if err := tx.Validate(); err != nil </span>{
+                <span class="cov0" title="0">return domain.Transaction{}, err
+</span>        }
+        <span class="cov9" title="5">return tx, nil</span>
+}
+
+// ImportFromReader является удобной обёрткой для io.Reader.
+func (s *Service) ImportFromReader(ctx context.Context, r io.Reader) (ImportResult, error) {
+        <span class="cov0" title="0">data, err := io.ReadAll(r)
+        if err != nil </span>{
+                <span class="cov0" title="0">return ImportResult{}, fmt.Errorf("failed to read CSV data: %w", err)
+</span>        }
+        <span class="cov0" title="0">return s.ImportTransactionsCSV(ctx, data)</span>
+}
+</pre>
+		
+		<pre class="file" id="file20" style="display: none">// Package usecase содержит бизнес-логику сервиса Ledger: проверку лимитов
+// бюджетов, расчёт отчётов, импорт/экспорт CSV и массовое добавление
+// транзакций. Пакет зависит только от абстракций (интерфейсов) хранилища
+// и кэша, поэтому легко тестируется без PostgreSQL и Redis.
+package usecase
+
+import (
+        "context"
+        "errors"
+        "log"
+        "sort"
+        "time"
+
+        "s7-go-course-final/services/ledger/internal/cache"
+        "s7-go-course-final/services/ledger/internal/domain"
+)
+
+// dbOpTimeout ограничивает длительность операций с хранилищем.
+const dbOpTimeout = 5 * time.Second
+
+// Repository — абстракция хранилища транзакций и бюджетов.
+type Repository interface {
+        SetBudget(ctx context.Context, b domain.Budget) error
+        ListBudgets(ctx context.Context) ([]domain.Budget, error)
+        AddTransaction(ctx context.Context, tx domain.Transaction) (domain.Transaction, error)
+        ListTransactions(ctx context.Context) ([]domain.Transaction, error)
+        SumByCategory(ctx context.Context, category string) (float64, error)
+        CategoryTotals(ctx context.Context, from, to time.Time) ([]domain.ReportCategory, error)
+        Reset(ctx context.Context) error
+}
+
+// ImportError — ошибка обработки одной строки/элемента импорта.
+type ImportError struct {
+        Index   int
+        Message string
+}
+
+// ImportResult — результат массового импорта.
+type ImportResult struct {
+        Imported []domain.Transaction
+        Errors   []ImportError
+}
+
+// Service — бизнес-логика сервиса Ledger.
+type Service struct {
+        repo  Repository
+        cache cache.Cache
+}
+
+// New создаёт сервис поверх хранилища и (опционально) кэша.
+func New(repo Repository, cache cache.Cache) *Service {
+        <span class="cov6" title="36">return &amp;Service{repo: repo, cache: cache}
+</span>}
+
+// SetBudget валидирует и сохраняет бюджет, инвалидируя связанный кэш.
+func (s *Service) SetBudget(ctx context.Context, b domain.Budget) (domain.Budget, error) {
+        <span class="cov5" title="22">if err := b.Validate(); err != nil </span>{
+                <span class="cov3" title="4">return domain.Budget{}, err
+</span>        }
+        <span class="cov5" title="18">b.Category = domain.NormalizeCategory(b.Category)
+</span>
+        <span class="cov5" title="18">ctx, cancel := context.WithTimeout(ctx, dbOpTimeout)
+        defer cancel()
+</span>
+        <span class="cov5" title="18">if err := s.repo.SetBudget(ctx, b); err != nil </span>{
+                <span class="cov0" title="0">return domain.Budget{}, err
+</span>        }
+
+        // Отчёт содержит лимиты и проценты по бюджетам, поэтому изменение бюджета
+        // делает невалидным и кэш бюджетов, и кэш отчётов.
+        <span class="cov5" title="18">s.invalidateBudgets(ctx)
+        s.invalidateReports(ctx)
+        return b, nil</span>
+}
+
+// ListBudgets возвращает бюджеты с кэшированием списка (TTL 20 секунд).
+func (s *Service) ListBudgets(ctx context.Context) ([]domain.Budget, error) {
+        <span class="cov5" title="19">if s.cache != nil </span>{
+                <span class="cov3" title="5">var cached []domain.Budget
+                if s.cache.GetBudgets(ctx, &amp;cached) </span>{
+                        <span class="cov1" title="1">log.Printf("cache hit: %s", cache.BudgetsKey)
+                        if cached == nil </span>{
+                                <span class="cov0" title="0">cached = []domain.Budget{}
+</span>                        }
+                        <span class="cov1" title="1">return cached, nil</span>
+                }
+        }
+
+        <span class="cov5" title="18">ctx, cancel := context.WithTimeout(ctx, dbOpTimeout)
+        defer cancel()
+</span>
+        <span class="cov5" title="18">result, err := s.repo.ListBudgets(ctx)
+        if err != nil </span>{
+                <span class="cov0" title="0">return nil, err
+</span>        }
+        <span class="cov5" title="18">if result == nil </span>{
+                <span class="cov0" title="0">result = []domain.Budget{}
+</span>        }
+
+        <span class="cov5" title="18">if s.cache != nil </span>{
+                <span class="cov3" title="4">if err := s.cache.SetBudgets(ctx, result); err != nil </span>{
+                        <span class="cov0" title="0">log.Printf("cache set %s failed: %v", cache.BudgetsKey, err)
+</span>                } else {
+                        <span class="cov3" title="4">log.Printf("cache miss -&gt; set: %s", cache.BudgetsKey)
+</span>                }
+        }
+        <span class="cov5" title="18">return result, nil</span>
+}
+
+// GetBudget возвращает бюджет по категории (без учёта регистра).
+func (s *Service) GetBudget(ctx context.Context, category string) (domain.Budget, bool) {
+        <span class="cov2" title="2">budgets, err := s.ListBudgets(ctx)
+        if err != nil </span>{
+                <span class="cov0" title="0">return domain.Budget{}, false
+</span>        }
+        <span class="cov2" title="2">norm := domain.NormalizeCategory(category)
+        for _, b := range budgets </span>{
+                <span class="cov2" title="2">if domain.NormalizeCategory(b.Category) == norm </span>{
+                        <span class="cov2" title="2">return b, true
+</span>                }
+        }
+        <span class="cov0" title="0">return domain.Budget{}, false</span>
+}
+
+// CategorySpent возвращает сумму расходов по категории.
+func (s *Service) CategorySpent(ctx context.Context, category string) float64 {
+        <span class="cov0" title="0">ctx, cancel := context.WithTimeout(ctx, dbOpTimeout)
+        defer cancel()
+</span>
+        <span class="cov0" title="0">spent, err := s.repo.SumByCategory(ctx, domain.NormalizeCategory(category))
+        if err != nil </span>{
+                <span class="cov0" title="0">log.Printf("failed to calculate spent for %q: %v", category, err)
+                return 0
+</span>        }
+        <span class="cov0" title="0">return spent</span>
+}
+
+// AddTransaction валидирует, проверяет лимит и сохраняет транзакцию.
+func (s *Service) AddTransaction(ctx context.Context, tx domain.Transaction) (domain.Transaction, error) {
+        <span class="cov6" title="36">saved, err := s.addTransaction(ctx, tx)
+        if err != nil </span>{
+                <span class="cov4" title="9">return domain.Transaction{}, err
+</span>        }
+        <span class="cov6" title="27">s.invalidateReports(ctx)
+        return saved, nil</span>
+}
+
+// addTransaction — ядро добавления транзакции без сброса кэша отчётов.
+// Вынесено отдельно, чтобы пачка транзакций сбрасывала кэш один раз, а не
+// после каждой вставки.
+func (s *Service) addTransaction(ctx context.Context, tx domain.Transaction) (domain.Transaction, error) {
+        <span class="cov10" title="263">if tx.Date.IsZero() </span>{
+                <span class="cov5" title="18">tx.Date = time.Now()
+</span>        }
+        <span class="cov10" title="263">if err := tx.Validate(); err != nil </span>{
+                <span class="cov4" title="10">return domain.Transaction{}, err
+</span>        }
+        <span class="cov9" title="253">tx.Category = domain.NormalizeCategory(tx.Category)
+        tx.Date = domain.DateOnly(tx.Date)
+</span>
+        <span class="cov9" title="253">ctx, cancel := context.WithTimeout(ctx, dbOpTimeout)
+        defer cancel()
+</span>
+        <span class="cov9" title="253">return s.repo.AddTransaction(ctx, tx)</span>
+}
+
+// ListTransactions возвращает все транзакции.
+func (s *Service) ListTransactions(ctx context.Context) ([]domain.Transaction, error) {
+        <span class="cov4" title="10">ctx, cancel := context.WithTimeout(ctx, dbOpTimeout)
+        defer cancel()
+</span>
+        <span class="cov4" title="10">result, err := s.repo.ListTransactions(ctx)
+        if err != nil </span>{
+                <span class="cov0" title="0">return nil, err
+</span>        }
+        <span class="cov4" title="10">if result == nil </span>{
+                <span class="cov0" title="0">result = []domain.Transaction{}
+</span>        }
+        <span class="cov4" title="10">return result, nil</span>
+}
+
+// ImportTransactions добавляет несколько транзакций, собирая ошибки по
+// каждому элементу. Валидные элементы сохраняются, невалидные — попадают
+// в ImportResult.Errors.
+func (s *Service) ImportTransactions(ctx context.Context, txs []domain.Transaction) (ImportResult, error) {
+        <span class="cov1" title="1">result := ImportResult{
+                Imported: make([]domain.Transaction, 0, len(txs)),
+                Errors:   make([]ImportError, 0),
+</span>        }
+        <span class="cov1" title="1">for i, tx := range txs </span>{
+                <span class="cov2" title="3">saved, err := s.addTransaction(ctx, tx)
+                if err != nil </span>{
+                        <span class="cov1" title="1">result.Errors = append(result.Errors, ImportError{Index: i + 1, Message: err.Error()})
+                        continue</span>
+                }
+                <span class="cov2" title="2">result.Imported = append(result.Imported, saved)</span>
+        }
+        <span class="cov1" title="1">s.invalidateReports(ctx)
+        return result, nil</span>
+}
+
+// GetReportSummary строит сводный отчёт с кэшированием в Redis.
+//
+// Каждая категория дополняется лимитом бюджета и процентом его выполнения,
+// поэтому по отчёту сразу видно, насколько исчерпан лимит. Категории, для
+// которых задан бюджет, но ещё нет трат, тоже попадают в отчёт (Total = 0),
+// чтобы в интерфейсе был виден весь план расходов.
+//
+// Ключ кэша: report:summary:&lt;YYYY-MM-DD&gt;:&lt;YYYY-MM-DD&gt;, TTL 30 секунд.
+func (s *Service) GetReportSummary(ctx context.Context, from, to time.Time) (domain.ReportSummary, error) {
+        <span class="cov5" title="13">from = domain.DateOnly(from)
+        to = domain.DateOnly(to)
+        if to.Before(from) </span>{
+                <span class="cov1" title="1">return domain.ReportSummary{}, domain.ErrInvalidDateRange
+</span>        }
+
+        <span class="cov5" title="12">fromStr := from.Format(time.DateOnly)
+        toStr := to.Format(time.DateOnly)
+        key := cache.ReportKey(fromStr, toStr)
+</span>
+        <span class="cov5" title="12">if s.cache != nil </span>{
+                <span class="cov3" title="5">if summary, ok := s.cache.GetReportSummary(ctx, key); ok </span>{
+                        <span class="cov1" title="1">log.Printf("cache hit: %s", key)
+                        return summary, nil
+</span>                }
+        }
+
+        <span class="cov4" title="11">ctx, cancel := context.WithTimeout(ctx, dbOpTimeout)
+        defer cancel()
+</span>
+        <span class="cov4" title="11">items, err := s.repo.CategoryTotals(ctx, from, to)
+        if err != nil </span>{
+                <span class="cov0" title="0">return domain.ReportSummary{}, err
+</span>        }
+
+        <span class="cov4" title="11">summary := domain.ReportSummary{
+                From:       fromStr,
+                To:         toStr,
+                ByCategory: s.applyBudgets(ctx, items),
+</span>        }
+        <span class="cov4" title="11">for i := range summary.ByCategory </span>{
+                <span class="cov5" title="16">item := &amp;summary.ByCategory[i]
+                item.BudgetUsagePercent = domain.BudgetUsagePercent(item.Total, item.Limit)
+                item.OverBudget = item.Limit &gt; 0 &amp;&amp; item.Total &gt; item.Limit
+                summary.Total += item.Total
+                summary.TotalLimit += item.Limit
+</span>        }
+        <span class="cov4" title="11">summary.BudgetUsagePercent = domain.BudgetUsagePercent(summary.Total, summary.TotalLimit)
+</span>
+        <span class="cov4" title="11">if s.cache != nil </span>{
+                <span class="cov3" title="4">s.cache.SetReportSummary(ctx, key, summary)
+</span>        }
+        <span class="cov4" title="11">return summary, nil</span>
+}
+
+// applyBudgets дополняет агрегаты по категориям лимитами бюджетов и добавляет
+// категории, по которым задан бюджет, но нет трат за период. Результат
+// отсортирован по названию категории.
+func (s *Service) applyBudgets(ctx context.Context, items []domain.ReportCategory) []domain.ReportCategory {
+        <span class="cov4" title="11">budgets, err := s.ListBudgets(ctx)
+        if err != nil </span>{
+                <span class="cov0" title="0">log.Printf("failed to load budgets for report: %v", err)
+                if items == nil </span>{
+                        <span class="cov0" title="0">return []domain.ReportCategory{}
+</span>                }
+                <span class="cov0" title="0">return items</span>
+        }
+        <span class="cov4" title="11">if len(budgets) == 0 </span>{
+                <span class="cov3" title="6">if items == nil </span>{
+                        <span class="cov0" title="0">return []domain.ReportCategory{}
+</span>                }
+                <span class="cov3" title="6">return items</span>
+        }
+
+        <span class="cov3" title="5">limits := make(map[string]float64, len(budgets))
+        for _, b := range budgets </span>{
+                <span class="cov4" title="7">limits[domain.NormalizeCategory(b.Category)] = b.Limit
+</span>        }
+
+        <span class="cov3" title="5">seen := make(map[string]struct{}, len(items))
+        result := make([]domain.ReportCategory, 0, len(items)+len(budgets))
+        for _, item := range items </span>{
+                <span class="cov3" title="6">key := domain.NormalizeCategory(item.Category)
+                item.Limit = limits[key]
+                seen[key] = struct{}{}
+                result = append(result, item)
+</span>        }
+        <span class="cov3" title="5">for _, b := range budgets </span>{
+                <span class="cov4" title="7">key := domain.NormalizeCategory(b.Category)
+                if _, ok := seen[key]; ok </span>{
+                        <span class="cov3" title="6">continue</span>
+                }
+                <span class="cov1" title="1">result = append(result, domain.ReportCategory{Category: b.Category, Limit: b.Limit})</span>
+        }
+
+        <span class="cov3" title="5">sort.Slice(result, func(i, j int) bool </span>{ <span class="cov2" title="3">return result[i].Category &lt; result[j].Category }</span>)
+        <span class="cov3" title="5">return result</span>
+}
+
+// Reset очищает хранилище и связанный кэш.
+func (s *Service) Reset(ctx context.Context) error {
+        <span class="cov0" title="0">if err := s.repo.Reset(ctx); err != nil </span>{
+                <span class="cov0" title="0">return err
+</span>        }
+        <span class="cov0" title="0">if s.cache != nil </span>{
+                <span class="cov0" title="0">s.cache.InvalidateReports(ctx)
+                s.cache.InvalidateBudgets(ctx)
+</span>        }
+        <span class="cov0" title="0">return nil</span>
+}
+
+func (s *Service) invalidateBudgets(ctx context.Context) {
+        <span class="cov5" title="18">if s.cache != nil </span>{
+                <span class="cov2" title="3">s.cache.InvalidateBudgets(ctx)
+</span>        }
+}
+
+func (s *Service) invalidateReports(ctx context.Context) {
+        <span class="cov7" title="58">if s.cache != nil </span>{
+                <span class="cov4" title="10">s.cache.InvalidateReports(ctx)
+</span>        }
+}
+
+// IsDomainValidationError сообщает, относится ли ошибка к ошибкам валидации.
+func IsDomainValidationError(err error) bool {
+        <span class="cov0" title="0">return errors.Is(err, domain.ErrInvalidAmount) ||
+                errors.Is(err, domain.ErrEmptyCategory) ||
+                errors.Is(err, domain.ErrInvalidLimit) ||
+                errors.Is(err, domain.ErrInvalidDate) ||
+                errors.Is(err, domain.ErrInvalidDateRange)
+</span>}
+</pre>
+		
+		</div>
+	</body>
+	<script>
+	(function() {
+		var files = document.getElementById('files');
+		var visible;
+		files.addEventListener('change', onChange, false);
+		function select(part) {
+			if (visible)
+				visible.style.display = 'none';
+			visible = document.getElementById(part);
+			if (!visible)
+				return;
+			files.value = part;
+			visible.style.display = 'block';
+			location.hash = part;
+		}
+		function onChange() {
+			select(files.value);
+			window.scrollTo(0, 0);
+		}
+		if (location.hash != "") {
+			select(location.hash.substr(1));
+		}
+		if (!visible) {
+			select("file0");
+		}
+	})();
+	</script>
+</html>

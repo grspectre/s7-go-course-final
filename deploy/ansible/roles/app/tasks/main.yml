@@ -1,0 +1,89 @@
+# =============================================================================
+# Роль app: доставка исходников и запуск стека через docker compose.
+#
+# Код копируется с машины, где запускается Ansible (rsync). Если в group_vars
+# задан repo_url, вместо этого выполняется git clone — удобно, когда плейбук
+# запускается из CI или когда локальной копии под рукой нет.
+#
+# ВАЖНО: Ansible не работает на Windows как control node. Запускайте плейбук
+# из WSL2 (Ubuntu) или с Linux-машины — там есть rsync.
+# =============================================================================
+
+- name: Проверить, что задан способ доставки кода
+  ansible.builtin.assert:
+    that:
+      - repo_url is defined or app_project_dir is defined
+    fail_msg: >-
+      Укажите repo_url (git) или app_project_dir (путь к исходникам) в
+      deploy/ansible/group_vars/all.yml.
+
+- name: Создать каталог приложения
+  ansible.builtin.file:
+    path: "{{ app_dir }}"
+    state: directory
+    owner: "{{ app_user }}"
+    mode: "0755"
+
+- name: Доставить исходники проекта (rsync)
+  ansible.posix.synchronize:
+    src: "{{ app_project_dir }}/"
+    dest: "{{ app_dir }}/"
+    delete: false
+    rsync_opts:
+      - "--exclude=.git"
+      - "--exclude=.env"
+      - "--exclude=cover.out"
+      - "--exclude=coverage.html"
+      - "--exclude=bin"
+      - "--exclude=dist"
+  when: repo_url is not defined
+
+- name: Клонировать репозиторий (git)
+  ansible.builtin.git:
+    repo: "{{ repo_url }}"
+    dest: "{{ app_dir }}"
+    version: "{{ repo_version | default('main') }}"
+    force: true
+  when: repo_url is defined
+
+- name: Создать .env из шаблона
+  ansible.builtin.template:
+    src: env.j2
+    dest: "{{ app_dir }}/.env"
+    owner: "{{ app_user }}"
+    mode: "0600"
+  no_log: true
+
+- name: Собрать образы
+  ansible.builtin.command:
+    cmd: docker compose -p {{ compose_project_name }} build
+    chdir: "{{ app_dir }}"
+  changed_when: true
+
+# Контейнер migrate одноразовый: после успешного прогона он остаётся в
+# состоянии Exited (0), и повторный `up -d` его уже не перезапустит — новые
+# миграции не применятся. Поэтому перед запуском стека удаляем старый контейнер,
+# чтобы compose создал его заново (Goose сам пропустит уже применённые версии).
+- name: Удалить контейнер миграций предыдущего запуска
+  ansible.builtin.command:
+    cmd: docker compose -p {{ compose_project_name }} rm -f migrate
+    chdir: "{{ app_dir }}"
+  changed_when: false
+  failed_when: false
+
+- name: Запустить стек
+  ansible.builtin.command:
+    cmd: docker compose -p {{ compose_project_name }} up -d --remove-orphans
+    chdir: "{{ app_dir }}"
+  changed_when: true
+
+- name: Показать состояние контейнеров
+  ansible.builtin.command:
+    cmd: docker compose -p {{ compose_project_name }} ps
+    chdir: "{{ app_dir }}"
+  register: app_compose_ps
+  changed_when: false
+
+- name: Вывести состояние контейнеров
+  ansible.builtin.debug:
+    msg: "{{ app_compose_ps.stdout_lines }}"

@@ -1,0 +1,118 @@
+# =============================================================================
+# Ansible-плейбук: развёртывание «Системы аналитики личных трат» на одном VDS.
+#
+# Что делает плейбук:
+#   1. обновляет пакеты и базовые утилиты, включает firewall (ufw);
+#   2. устанавливает Docker Engine и Docker Compose V2 из официального репозитория;
+#   3. копирует исходники проекта на сервер в /opt/s7-ledger;
+#   4. рендерит .env из шаблона (секреты задаются в group_vars/all.yml или extra vars);
+#   5. поднимает стек через docker compose;
+#   6. устанавливает Nginx и выпускает сертификат Let's Encrypt (certbot);
+#   7. публикует Gateway по HTTPS и проверяет /ping.
+#
+# Запуск:
+#   ansible-playbook -i deploy/ansible/hosts.ini deploy/ansible/playbook.yml
+#
+# Первый запуск рекомендую с --check (dry-run) и -v:
+#   ansible-playbook -i hosts.ini playbook.yml --check -v
+# =============================================================================
+- name: Развёртывание системы аналитики личных трат
+  hosts: prod
+  become: true
+  gather_facts: true
+
+  vars_files:
+    - group_vars/all.yml
+
+  pre_tasks:
+    - name: Проверить, что домен задан
+      ansible.builtin.assert:
+        that:
+          - domain is defined
+          - domain | length > 3
+          - letsencrypt_email is defined
+          - letsencrypt_email | length > 3
+        fail_msg: >-
+          Задайте domain и letsencrypt_email в deploy/ansible/group_vars/all.yml
+          (или через -e "domain=... letsencrypt_email=...").
+
+    - name: Обновить индекс пакетов и установить базовые утилиты
+      ansible.builtin.apt:
+        name:
+          - ca-certificates
+          - curl
+          - gnupg
+          - git
+          - ufw
+          - rsync
+          - python3
+          - tzdata
+        state: present
+        update_cache: true
+        cache_valid_time: 3600
+
+    - name: Установить часовой пояс
+      community.general.timezone:
+        name: "{{ timezone | default('UTC') }}"
+
+    # Сборка Go-образов на дешёвом VDS (с 1 ГБ RAM) легко упирается в OOM,
+    # поэтому перед сборкой добавляем файл подкачки 2 ГБ. Блок идемпотентен.
+    - name: Проверить активную подкачку
+      ansible.builtin.command: swapon --show --noheadings --raw
+      register: swap_state
+      changed_when: false
+      failed_when: false
+
+    - name: Проверить наличие файла подкачки
+      ansible.builtin.stat:
+        path: "{{ swap_file }}"
+      register: swap_file_stat
+
+    - name: Создать файл подкачки
+      ansible.builtin.command: fallocate -l {{ swap_size }} {{ swap_file }}
+      when: not swap_file_stat.stat.exists
+      changed_when: true
+
+    - name: Выставить права на файл подкачки
+      ansible.builtin.file:
+        path: "{{ swap_file }}"
+        owner: root
+        group: root
+        mode: "0600"
+      when: not swap_file_stat.stat.exists
+
+    - name: Разметить и включить подкачку
+      ansible.builtin.shell:
+        cmd: |
+          set -e
+          mkswap {{ swap_file }} >/dev/null
+          swapon {{ swap_file }}
+      when: swap_state.stdout is not search(swap_file)
+      changed_when: true
+
+    - name: Прописать подкачку в fstab
+      ansible.builtin.lineinfile:
+        path: /etc/fstab
+        line: "{{ swap_file }} none swap sw 0 0"
+        state: present
+
+  roles:
+    - role: docker
+    - role: app
+    - role: nginx
+
+  post_tasks:
+    - name: Дождаться ответа Gateway по HTTPS
+      ansible.builtin.uri:
+        url: "https://{{ domain }}/ping"
+        status_code: 200
+        return_content: true
+        validate_certs: true
+      register: ping_result
+      retries: 20
+      delay: 5
+      until: ping_result.status == 200
+
+    - name: Показать результат проверки
+      ansible.builtin.debug:
+        msg: "Gateway доступен: https://{{ domain }}/ping -> {{ ping_result.content }}"

@@ -1,0 +1,15 @@
+# Не копируем в образ лишние файлы.
+.git
+.gitignore
+.idea
+.vscode
+*.md
+.env
+.env.example
+/bin
+/dist
+cover.out
+coverage.html
+deploy
+docs
+scripts/coverage.ps1

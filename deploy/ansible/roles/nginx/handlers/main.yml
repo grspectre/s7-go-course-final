@@ -1,0 +1,14 @@
+---
+# Хендлеры Nginx: сначала проверяем конфигурацию, только потом перезагружаем.
+# Если `nginx -t` падает, плейбук останавливается с понятной ошибкой, а рабочий
+# Nginx продолжает обслуживать текущий конфиг.
+- name: Проверить конфигурацию Nginx
+  ansible.builtin.command: nginx -t
+  changed_when: false
+  listen: reload nginx
+
+- name: Перезагрузить Nginx
+  ansible.builtin.systemd:
+    name: nginx
+    state: reloaded
+  listen: reload nginx

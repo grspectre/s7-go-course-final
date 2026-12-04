@@ -1,0 +1,20 @@
+# =============================================================================
+# Инвентарь Ansible: один VDS (Ubuntu 22.04/24.04 или Debian 12).
+#
+# Скопируйте файл в hosts.ini и подставьте свои значения:
+#   cp hosts.ini.example hosts.ini
+#
+# Проверка связи с сервером:
+#   ansible -i hosts.ini prod -m ping
+# =============================================================================
+
+[prod]
+# IP-адрес или имя сервера. Для SSH по нестандартному порту:
+#   s7 ansible_host=203.0.113.10 ansible_port=2222
+s7 ansible_host=203.0.113.10
+
+[prod:vars]
+ansible_user=root
+# Путь к приватному SSH-ключу (если он не в ssh-agent):
+# ansible_ssh_private_key_file=~/.ssh/id_ed25519
+ansible_python_interpreter=/usr/bin/python3

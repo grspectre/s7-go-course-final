@@ -1,34 +1,40 @@
-# If you prefer the allow list template instead of the deny list, see community template:
-# https://github.com/github/gitignore/blob/main/community/Golang/Go.AllowList.gitignore
-#
-# Binaries for programs and plugins
+# Бинарники и артефакты сборки
 *.exe
 *.exe~
 *.dll
 *.so
 *.dylib
+/bin/
+/dist/
 
-# Test binary, built with `go test -c`
+# Артефакты тестов и покрытия
 *.test
-
-# Code coverage profiles and other test artifacts
 *.out
-coverage.html
 coverage.txt
 coverage.xml
 *.coverprofile
 profile.cov
 
-# Dependency directories (remove the comment below to include it)
-# vendor/
+# Итоговый отчёт о покрытии сдаётся вместе с проектом,
+# поэтому cover.out и coverage.html из-под *.out исключены.
+!cover.out
+!coverage.html
 
-# Go workspace file
-go.work
-go.work.sum
-
-# env file
+# Файлы окружения (шаблон хранится в .env.example)
 .env
+.env.*
+!.env.example
 
-# Editor/IDE
-# .idea/
-# .vscode/
+# Ansible: реальный инвентарь и секреты не коммитим
+deploy/ansible/hosts.ini
+deploy/ansible/group_vars/vault.yml
+deploy/ansible/*.retry
+deploy/ansible/.ansible/
+
+# Редакторы и IDE
+.idea/
+.vscode/
+*.swp
+
+# Локальные данные Docker-томов (если используются bind-mount)
+/data/

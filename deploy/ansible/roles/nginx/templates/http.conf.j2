@@ -1,0 +1,17 @@
+# HTTP-конфиг: только ACME-челлендж и редирект на HTTPS.
+# Используется до выпуска сертификата и остаётся как страховка на случай,
+# если certbot временно недоступен.
+server {
+    listen 80;
+    listen [::]:80;
+    server_name {{ domain }};
+
+    # ACME-челлендж Let's Encrypt (webroot).
+    location /.well-known/acme-challenge/ {
+        root /var/www/letsencrypt;
+    }
+
+    location / {
+        return 301 https://$host$request_uri;
+    }
+}

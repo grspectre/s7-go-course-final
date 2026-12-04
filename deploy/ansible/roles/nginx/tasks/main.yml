@@ -1,0 +1,107 @@
+# =============================================================================
+# Роль nginx: reverse proxy на Gateway + сертификат Let's Encrypt (certbot).
+#
+# Схема работы:
+#   1. ставим Nginx и certbot;
+#   2. кладём конфиг для HTTP (порт 80) — по нему certbot проходит проверку
+#      владения доменом (webroot: /.well-known/acme-challenge/);
+#   3. выпускаем сертификат (идемпотентно: если сертификат уже есть, повторно
+#      не запрашиваем);
+#   4. включаем HTTPS-конфиг с проксированием на 127.0.0.1:8080;
+#   5. включаем автопродление через systemd timer от пакета certbot.
+# =============================================================================
+
+- name: Установить Nginx и certbot
+  ansible.builtin.apt:
+    name:
+      - nginx
+      - certbot
+      - python3-certbot-nginx
+    state: present
+    update_cache: true
+
+- name: Включить и запустить Nginx
+  ansible.builtin.systemd:
+    name: nginx
+    enabled: true
+    state: started
+
+- name: Создать каталог для ACME-челленджей
+  ansible.builtin.file:
+    path: /var/www/letsencrypt
+    state: directory
+    mode: "0755"
+
+- name: Разместить HTTP-конфиг (до выпуска сертификата)
+  ansible.builtin.template:
+    src: http.conf.j2
+    dest: /etc/nginx/sites-available/{{ domain }}.conf
+    mode: "0644"
+  notify: reload nginx
+
+- name: Включить сайт
+  ansible.builtin.file:
+    src: /etc/nginx/sites-available/{{ domain }}.conf
+    dest: /etc/nginx/sites-enabled/{{ domain }}.conf
+    state: link
+  notify: reload nginx
+
+- name: Удалить дефолтный сайт Nginx
+  ansible.builtin.file:
+    path: /etc/nginx/sites-enabled/default
+    state: absent
+  notify: reload nginx
+
+- name: Применить HTTP-конфиг Nginx
+  ansible.builtin.meta: flush_handlers
+
+- name: Проверить наличие сертификата
+  ansible.builtin.stat:
+    path: /etc/letsencrypt/live/{{ domain }}/fullchain.pem
+  register: nginx_certificate
+
+- name: Выпустить сертификат Let's Encrypt
+  ansible.builtin.command:
+    cmd: >-
+      certbot certonly --webroot
+      --webroot-path /var/www/letsencrypt
+      --non-interactive --agree-tos
+      --email {{ letsencrypt_email }}
+      --domains {{ domain }}
+      --keep-until-expiring
+      --expand
+  when: not nginx_certificate.stat.exists
+  register: nginx_certbot_result
+  changed_when: nginx_certbot_result.rc == 0
+
+- name: Разместить HTTPS-конфиг
+  ansible.builtin.template:
+    src: https.conf.j2
+    dest: /etc/nginx/sites-available/{{ domain }}.conf
+    mode: "0644"
+  notify: reload nginx
+
+- name: Применить HTTPS-конфиг Nginx
+  ansible.builtin.meta: flush_handlers
+
+- name: Включить таймер автопродления сертификата
+  ansible.builtin.systemd:
+    name: certbot.timer
+    enabled: true
+    state: started
+
+- name: Открыть SSH, HTTP и HTTPS в firewall
+  community.general.ufw:
+    rule: allow
+    port: "{{ item }}"
+    proto: tcp
+  loop:
+    - "{{ ssh_port | default(22) }}"
+    - "80"
+    - "443"
+
+- name: Включить firewall
+  community.general.ufw:
+    state: enabled
+    policy: deny
+    direction: incoming

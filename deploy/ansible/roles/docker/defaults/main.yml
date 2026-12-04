@@ -1,0 +1,3 @@
+---
+# Архитектура для репозитория Docker (amd64 на типичном VDS, arm64 на Ampere).
+docker_arch: "{{ 'arm64' if ansible_architecture == 'aarch64' else 'amd64' }}"

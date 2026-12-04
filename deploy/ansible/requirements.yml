@@ -1,0 +1,4 @@
+# Галерея коллекций Ansible, без которых плейбук не запустится.
+collections:
+  - name: community.general   # timezone, ufw
+  - name: ansible.posix       # synchronize
