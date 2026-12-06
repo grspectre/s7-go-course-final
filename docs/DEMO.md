@@ -11,7 +11,7 @@
 | Артефакт | Где взять |
 |---|---|
 | Ссылка на репозиторий | GitHub |
-| Работающий стенд | `https://go-course.dfmb.ru/ping` |
+| Работающий стенд | `https://go-course.shanaurin.ru/ping` |
 | OpenAPI-спецификация | `services/gateway/api/openapi.yaml` |
 | Google Таблица (доступ на просмотр/копирование) | ссылка на таблицу |
 | `cover.out` и `coverage.html` | `./scripts/coverage.ps1` |
@@ -187,7 +187,7 @@ ansible-galaxy collection install -r requirements.yml
 ansible-playbook -i hosts.ini playbook.yml
 ```
 
-Итог: `https://go-course.dfmb.ru/ping` отвечает `{"status":"ok"}`.
+Итог: `https://go-course.shanaurin.ru/ping` отвечает `{"status":"ok"}`.
 Показать `deploy/ansible/roles/nginx/templates/https.conf.j2` (reverse proxy
 на `127.0.0.1:8080`) и что порты 5432/6379 наружу не смотрят.
 
@@ -202,7 +202,7 @@ ansible-playbook -i hosts.ini playbook.yml
 1. Создать Google Таблицу, назвать её.
 2. Расширения → Apps Script → вставить `Code.gs`.
 3. Настройки проекта → Свойства скрипта:
-   - `API_BASE_URL` = `https://go-course.dfmb.ru`
+   - `API_BASE_URL` = `https://go-course.shanaurin.ru`
    - `API_USER` = `admin`
    - `API_PASSWORD` = пароль из `.env`.
 4. Перезагрузить таблицу.

@@ -10,7 +10,7 @@
 # --- Домен и HTTPS ----------------------------------------------------------
 # Полное имя, на которое выпускается сертификат Let's Encrypt.
 # DNS A-запись домена должна указывать на IP сервера ДО запуска плейбука.
-domain: go-course.dfmb.ru
+domain: go-course.shanaurin.ru
 letsencrypt_email: you@example.com
 
 # Часовой пояс сервера.

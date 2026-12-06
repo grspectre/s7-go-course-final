@@ -10,7 +10,7 @@ info:
     Ошибки возвращаются в едином формате: `{"error": "текст ошибки"}`.
   version: 1.0.0
 servers:
-  - url: https://go-course.dfmb.ru
+  - url: https://go-course.shanaurin.ru
     description: Production (VDS, Nginx + Let's Encrypt)
   - url: http://localhost:8080
     description: Локальный запуск

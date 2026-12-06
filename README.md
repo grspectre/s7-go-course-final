@@ -11,7 +11,7 @@ Ansible (Docker Compose + Nginx + Let's Encrypt), а пользовательс�
 перенесена и разделена по слоям Clean Architecture, а взаимодействие между
 сервисами переведено на gRPC.
 
-- Работающий стенд: `https://go-course.dfmb.ru/ping`
+- Работающий стенд: `https://go-course.shanaurin.ru/ping`
 - Спецификация API: [`services/gateway/api/openapi.yaml`](services/gateway/api/openapi.yaml)
 - Google Таблицы: [`scripts/apps-script/Code.gs`](scripts/apps-script/Code.gs)
 - Сценарий демонстрации: [`docs/DEMO.md`](docs/DEMO.md)
@@ -420,7 +420,7 @@ $EDITOR group_vars/all.yml          # домен, e-mail для Let's Encrypt, �
 ```
 
 `group_vars/all.yml` — единственное место, где задаются домен
-(`go-course.dfmb.ru`), e-mail для certbot и все секреты. Для сдачи проекта
+(`go-course.shanaurin.ru`), e-mail для certbot и все секреты. Для сдачи проекта
 секреты можно держать прямо там; для «взрослого» варианта — в
 `ansible-vault`.
 
@@ -459,7 +459,7 @@ ansible-playbook -i hosts.ini playbook.yml
 ### 3. Проверка
 
 ```bash
-curl https://go-course.dfmb.ru/ping
+curl https://go-course.shanaurin.ru/ping
 # {"status":"ok"}
 ```
 
@@ -504,7 +504,7 @@ deploy/ansible/
 
 1. Создайте таблицу → Расширения → Apps Script → вставьте `Code.gs`.
 2. В «Настройках проекта» задайте скрипт-свойства:
-   - `API_BASE_URL` — `https://go-course.dfmb.ru` (обязательно HTTPS:
+   - `API_BASE_URL` — `https://go-course.shanaurin.ru` (обязательно HTTPS:
      Google Apps Script не принимает самоподписанные сертификаты);
    - `API_USER`, `API_PASSWORD` — учётные данные (`AUTH_USER`/`AUTH_PASSWORD`).
 3. Перезагрузите таблицу — появится меню «Траты» → «Инициализировать листы».
