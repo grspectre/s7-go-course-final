@@ -11,7 +11,7 @@
 # Полное имя, на которое выпускается сертификат Let's Encrypt.
 # DNS A-запись домена должна указывать на IP сервера ДО запуска плейбука.
 domain: go-course.shanaurin.ru
-letsencrypt_email: you@example.com
+letsencrypt_email: grspectre@gmail.com
 
 # Часовой пояс сервера.
 timezone: Europe/Moscow
