@@ -16,7 +16,7 @@
 | OpenAPI-спецификация | `services/gateway/api/openapi.yaml` (или `https://go-course.shanaurin.ru/openapi.yaml`) |
 | Google Таблица (доступ на просмотр/копирование) | ссылка на таблицу |
 | `cover.out` и `coverage.html` | `./scripts/coverage.ps1` |
-| Демонстрация UI | скриншоты/видео ниже |
+| Демонстрация UI (видео) | [Яндекс.Диск](https://disk.yandex.ru/i/Ct3e8riY-4-64Q) |
 
 ---
 
