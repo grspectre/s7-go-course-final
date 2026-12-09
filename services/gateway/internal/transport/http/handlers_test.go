@@ -140,6 +140,15 @@ func TestPingAndLogin(t *testing.T) {
 	if rec.Code != http.StatusMovedPermanently {
 		t.Fatalf("GET /swagger статус = %d, ожидался %d (redirect)", rec.Code, http.StatusMovedPermanently)
 	}
+
+	// GET локальной статики Swagger UI
+	rec = env.do(t, http.MethodGet, "/swagger/static/swagger-ui-bundle.js", "", "")
+	if rec.Code != http.StatusOK {
+		t.Fatalf("GET /swagger/static/swagger-ui-bundle.js статус = %d, ожидался %d", rec.Code, http.StatusOK)
+	}
+	if rec.Body.Len() < 100000 {
+		t.Errorf("swagger-ui-bundle.js слишком короткий: %d байт", rec.Body.Len())
+	}
 }
 
 func TestJWTMiddleware(t *testing.T) {
