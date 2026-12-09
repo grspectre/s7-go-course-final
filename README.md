@@ -12,7 +12,8 @@ Ansible (Docker Compose + Nginx + Let's Encrypt), а пользовательс�
 сервисами переведено на gRPC.
 
 - Работающий стенд: `https://go-course.shanaurin.ru/ping`
-- Спецификация API: [`services/gateway/api/openapi.yaml`](services/gateway/api/openapi.yaml)
+- Интерактивный Swagger UI: `https://go-course.shanaurin.ru/swagger/`
+- Спецификация API: [`services/gateway/api/openapi.yaml`](services/gateway/api/openapi.yaml) (также доступна по адресу `https://go-course.shanaurin.ru/openapi.yaml`)
 - Google Таблицы: [`scripts/apps-script/Code.gs`](scripts/apps-script/Code.gs)
 - Сценарий демонстрации: [`docs/DEMO.md`](docs/DEMO.md)
 

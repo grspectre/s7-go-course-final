@@ -116,6 +116,30 @@ func TestPingAndLogin(t *testing.T) {
 	if got := decodeError(t, rec); got != "unauthorized" {
 		t.Errorf("текст ошибки = %q, ожидалось 'unauthorized'", got)
 	}
+
+	// GET /openapi.yaml
+	rec = env.do(t, http.MethodGet, "/openapi.yaml", "", "")
+	if rec.Code != http.StatusOK {
+		t.Fatalf("GET /openapi.yaml статус = %d, ожидался %d", rec.Code, http.StatusOK)
+	}
+	if !strings.Contains(rec.Body.String(), "openapi: 3.0.3") {
+		t.Errorf("ответ /openapi.yaml не содержит версию спецификации")
+	}
+
+	// GET /swagger/
+	rec = env.do(t, http.MethodGet, "/swagger/", "", "")
+	if rec.Code != http.StatusOK {
+		t.Fatalf("GET /swagger/ статус = %d, ожидался %d", rec.Code, http.StatusOK)
+	}
+	if !strings.Contains(rec.Body.String(), "SwaggerUIBundle") {
+		t.Errorf("ответ /swagger/ не содержит инициализацию Swagger UI")
+	}
+
+	// GET /swagger (редирект на /swagger/)
+	rec = env.do(t, http.MethodGet, "/swagger", "", "")
+	if rec.Code != http.StatusMovedPermanently {
+		t.Fatalf("GET /swagger статус = %d, ожидался %d (redirect)", rec.Code, http.StatusMovedPermanently)
+	}
 }
 
 func TestJWTMiddleware(t *testing.T) {

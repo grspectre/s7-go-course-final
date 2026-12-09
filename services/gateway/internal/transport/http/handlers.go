@@ -50,6 +50,9 @@ func (a *API) Handler() http.Handler {
 	// Публичные маршруты.
 	mux.HandleFunc("GET /ping", a.ping)
 	mux.HandleFunc("POST /api/auth/login", a.login)
+	mux.HandleFunc("GET /openapi.yaml", a.openapiHandler)
+	mux.HandleFunc("GET /swagger", a.swaggerUIHandler)
+	mux.HandleFunc("GET /swagger/", a.swaggerUIHandler)
 
 	// Защищённые маршруты (JWT).
 	mux.Handle("POST /api/transactions", requireAuth(a.createTransaction))
