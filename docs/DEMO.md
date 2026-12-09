@@ -14,7 +14,7 @@
 | Работающий стенд | `https://go-course.shanaurin.ru/ping` |
 | Swagger UI | `https://go-course.shanaurin.ru/swagger/` |
 | OpenAPI-спецификация | `services/gateway/api/openapi.yaml` (или `https://go-course.shanaurin.ru/openapi.yaml`) |
-| Google Таблица (доступ на просмотр/копирование) | ссылка на таблицу |
+| Google Таблица (шаблон для копирования) | [Google Таблица](https://docs.google.com/spreadsheets/d/11vz3qYHCad-eiLzS6PopwiGav9C81zfUdTkP0Xf-OZM/edit?usp=sharing) (скрипт в [`scripts/apps-script/Code.gs`](../scripts/apps-script/Code.gs)) |
 | `cover.out` и `coverage.html` | `./scripts/coverage.ps1` |
 | Демонстрация UI (видео) | [Яндекс.Диск](https://disk.yandex.ru/i/Ct3e8riY-4-64Q) |
 

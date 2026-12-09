@@ -14,7 +14,7 @@ Ansible (Docker Compose + Nginx + Let's Encrypt), а пользовательс�
 - Работающий стенд: `https://go-course.shanaurin.ru/ping`
 - Интерактивный Swagger UI: `https://go-course.shanaurin.ru/swagger/`
 - Спецификация API: [`services/gateway/api/openapi.yaml`](services/gateway/api/openapi.yaml) (также доступна по адресу `https://go-course.shanaurin.ru/openapi.yaml`)
-- Google Таблицы: [`scripts/apps-script/Code.gs`](scripts/apps-script/Code.gs)
+- Google Таблицы: [Шаблон Google Таблицы](https://docs.google.com/spreadsheets/d/11vz3qYHCad-eiLzS6PopwiGav9C81zfUdTkP0Xf-OZM/edit?usp=sharing) (скрипт: [`scripts/apps-script/Code.gs`](scripts/apps-script/Code.gs))
 - Видеодемонстрация работы: [Яндекс.Диск](https://disk.yandex.ru/i/Ct3e8riY-4-64Q)
 - Сценарий демонстрации: [`docs/DEMO.md`](docs/DEMO.md)
 
