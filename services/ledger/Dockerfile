@@ -9,7 +9,7 @@ RUN go mod download
 
 # Затем копируем исходники и собираем бинарник.
 COPY . .
-RUN CGO_ENABLED=0 GOOS=linux go build -trimpath -ldflags="-s -w" -o /out/ledger ./services/ledger/cmd/ledger
+RUN CGO_ENABLED=0 GOOS=linux go build -p 1 -trimpath -ldflags="-s -w" -o /out/ledger ./services/ledger/cmd/ledger
 
 FROM alpine:3.20
 

@@ -149,6 +149,14 @@ func TestPingAndLogin(t *testing.T) {
 	if rec.Body.Len() < 100000 {
 		t.Errorf("swagger-ui-bundle.js слишком короткий: %d байт", rec.Body.Len())
 	}
+
+	rec = env.do(t, http.MethodGet, "/swagger/static/swagger-ui.css", "", "")
+	if rec.Code != http.StatusOK {
+		t.Fatalf("GET /swagger/static/swagger-ui.css статус = %d, ожидался %d", rec.Code, http.StatusOK)
+	}
+	if !strings.Contains(rec.Header().Get("Content-Type"), "text/css") {
+		t.Errorf("Content-Type у swagger-ui.css должен быть text/css, получили: %q", rec.Header().Get("Content-Type"))
+	}
 }
 
 func TestJWTMiddleware(t *testing.T) {

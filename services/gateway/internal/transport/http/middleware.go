@@ -24,8 +24,13 @@ func Chain(handler http.Handler, middlewares ...Middleware) http.Handler {
 
 // ContentTypeJSON проставляет Content-Type: application/json; charset=utf-8.
 // Для ответов, уже задавших свой тип (например CSV), заголовок не меняется.
+// Для статики документации Swagger (/swagger/ и /openapi.yaml) дефолтный JSON не применяется.
 func ContentTypeJSON(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if strings.HasPrefix(r.URL.Path, "/swagger") || r.URL.Path == "/openapi.yaml" {
+			next.ServeHTTP(w, r)
+			return
+		}
 		if w.Header().Get("Content-Type") == "" {
 			w.Header().Set("Content-Type", "application/json; charset=utf-8")
 		}
