@@ -279,7 +279,7 @@ function exportTransactionsCsv() {
   var csv = response.getContentText();
   var spreadsheet = SpreadsheetApp.getActiveSpreadsheet();
   var sheet = spreadsheet.getSheetByName('Экспорт') || spreadsheet.insertSheet('Экспорт');
-  sheet.clearContent();
+  sheet.clearContents();
 
   var parsed = Utilities.parseCsv(csv);
   if (parsed.length > 0) {
